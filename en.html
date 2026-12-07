@@ -1,0 +1,2481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Barten Model Fitting Program for Contrast Sensitivity Functions</title>
+<style>
+  :root{
+    --ink:#16181d; --ink2:#4a5058; --ink3:#767d87;
+    --line:#d8dbe0; --line2:#eceef1;
+    --bg:#f6f7f9; --card:#ffffff;
+    --accent:#2f5d8a; --accent-bg:#eef3f8;
+    --warn:#8a4b2f;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;
+       font-size:14px;line-height:1.6;color-scheme:light}
+  .wrap{max-width:1180px;margin:0 auto;padding:24px 20px 80px}
+  h1{font-size:20px;margin:0 0 4px}
+  .sub{color:var(--ink3);font-size:13px;margin:0 0 22px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin-bottom:16px}
+  .card > h2{font-size:15px;margin:0 0 4px;letter-spacing:-.2px}
+  .card > .hint{color:var(--ink3);font-size:12.5px;margin:0 0 14px}
+  .grid{display:grid;gap:12px 16px}
+  .g4{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+  label.f{display:block;font-size:12.5px;color:var(--ink2)}
+  label.f > input,label.f > select{margin-top:4px}
+  label.f span.u{color:var(--ink3);font-weight:400}
+  input[type=text],input[type=number],select{
+    border:1px solid var(--line);border-radius:6px;padding:6px 8px;font:inherit;font-size:13px;
+    background:#fff;color:var(--ink);width:100%}
+  input:focus,select:focus{outline:2px solid var(--accent-bg);border-color:var(--accent)}
+  input[readonly]{background:var(--line2);color:var(--ink2)}
+  button{font:inherit;font-size:13px;border-radius:6px;border:1px solid var(--line);
+    background:#fff;color:var(--ink);padding:6px 12px;cursor:pointer}
+  button:hover{background:var(--line2)}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600;padding:8px 18px}
+  button.primary:hover{background:#26496c}
+  button.mini{padding:2px 8px;font-size:12px;color:var(--ink2)}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  table{border-collapse:collapse;width:100%;font-size:13px}
+  th,td{border-bottom:1px solid var(--line2);padding:5px 6px;text-align:right;white-space:nowrap}
+  th{color:var(--ink2);font-weight:600;font-size:12px;border-bottom:1px solid var(--line)}
+  th:first-child,td:first-child{text-align:left}
+  td input{text-align:right;padding:4px 6px}
+  .tblwrap{overflow-x:auto}
+  .note{font-size:12.5px;color:var(--ink3);margin-top:10px}
+  .warnbox{background:#fbf4ef;border:1px solid #e5d3c6;color:var(--warn);
+    border-radius:6px;padding:8px 12px;font-size:12.5px;margin-top:12px;display:none}
+  fieldset{border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:0 0 14px}
+  legend{font-size:12.5px;color:var(--ink2);padding:0 6px;font-weight:600}
+  .radios{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--ink2)}
+  .radios label{display:flex;gap:5px;align-items:center;cursor:pointer}
+  .plots{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px}
+  .plotbox{border:1px solid var(--line);border-radius:8px;background:#fff;padding:8px}
+  .plotbox .cap{font-size:12.5px;color:var(--ink2);padding:2px 6px 6px}
+  
+  .g6bar{margin-bottom:10px;align-items:flex-end;position:relative;gap:8px 12px}
+  .g6bar label.f{font-size:11.5px}
+  .g6bar select,.g6bar input{font-size:12.5px;padding:4px 6px}
+  #curveToggle,#peakToggle{display:block;margin-top:4px;padding:5px 14px;font-weight:600}
+  #g6MoreBtn{display:block;margin-top:4px;padding:5px 10px}
+  #g6More{display:none;position:absolute;right:0;top:100%;z-index:6;background:#fff;border:1px solid var(--line);
+    border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.12);padding:12px 14px;width:min(640px,92vw)}
+  #g6More.open{display:block}
+  .plotLayout{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:10px;height:640px}
+  .plotLayout .pbA{align-self:start}
+  .plotLayout .pbA .svgbox svg{height:auto}
+  .plotLayout .plotbox{display:flex;flex-direction:column;min-height:0;padding:6px;position:relative}
+  .plotLayout .cap{font-size:11.5px;padding:0 4px 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .plotLayout .cap .dl{position:absolute;right:6px;bottom:6px;display:flex;gap:3px;opacity:0;transition:opacity .15s;background:#fff;border-radius:6px;padding:2px}
+  .plotLayout .plotbox:hover .cap .dl{opacity:1}
+  .plotLayout .cap .dl .mini{padding:0 6px;font-size:11px}
+  .plotLayout .svgbox{flex:1;min-height:0;display:flex}
+  .plotLayout .svgbox svg{width:100%;height:100%}
+  .plotLayout .plots{display:grid;gap:8px;min-height:0}
+  .fitbox{height:420px}
+  .fitbox .plotbox{display:flex;flex-direction:column;min-height:0;height:100%;padding:6px;position:relative}
+  .fitbox .cap{font-size:11.5px;padding:0 4px 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fitbox .cap .dl{position:absolute;right:6px;bottom:6px;display:flex;gap:3px;opacity:0;transition:opacity .15s;background:#fff;border-radius:6px;padding:2px}
+  .fitbox .plotbox:hover .cap .dl{opacity:1}
+  .fitbox .svgbox{flex:1;min-height:0;display:flex}
+  .fitbox .svgbox svg{width:100%;height:100%;cursor:zoom-in}
+  .lumSplit{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:12px;margin-top:6px;align-items:start}
+  .lumSide{min-width:0}
+  .lumSide table{font-size:12px}
+  .lumSide th{white-space:normal;line-height:1.3;vertical-align:bottom}
+  @media (max-width:1100px){ .lumSplit{grid-template-columns:1fr} }
+  .fitGrid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .compactTbl td,.compactTbl th{padding:3px 6px}
+  @media (max-width:900px){ .fitbox{height:auto!important} .fitGrid2{grid-template-columns:1fr} .fitbox .svgbox svg{height:auto} }
+  .plotLayout.single{grid-template-columns:1fr}
+  .plotLayout.single .plots{display:none}
+  .plotLayout.single .pbA{align-self:stretch}
+  .plotLayout.single .pbA .svgbox svg{height:100%}
+  #tip{position:fixed;z-index:20;pointer-events:none;background:#fff;color:#000;font-size:25px;line-height:1.4;
+      padding:13px 19px;border:2px solid #16181d;border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.28);display:none;white-space:nowrap}
+  #tip .h{font-weight:700;display:flex;align-items:center;gap:11px}
+  #tip .h i{display:inline-block;width:18px;height:18px;border-radius:50%;border:2px solid #16181d}
+  .pkhit{cursor:pointer}
+  
+  #zoomBack{position:fixed;inset:0;z-index:15;background:rgba(20,22,26,.55);display:none;align-items:center;justify-content:center}
+  #zoomBack.open{display:flex}
+  #zoomBox{background:#fff;border-radius:12px;width:94vw;height:92vh;padding:12px 16px 12px;display:flex;flex-direction:column;
+    box-shadow:0 12px 40px rgba(0,0,0,.35)}
+  #zoomBox .zh{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;color:var(--ink2);margin-bottom:6px}
+  #zoomBox .zh b{color:var(--ink)}
+  #zoomBox .zs{flex:1;min-height:0;display:flex}
+  #zoomBox .zs > svg{width:100%;height:100%}
+  #zoomBox .zs > svg svg{width:400px;height:300px;display:inline}
+  #zoomClose{font-size:15px;padding:3px 12px}
+  .plotLayout svg{cursor:zoom-in}
+  @media (max-width:900px){ .plotLayout{grid-template-columns:1fr;height:auto!important} .plotLayout .svgbox svg{height:auto} }
+  svg{display:block;width:100%;height:auto;background:#fff}
+  .eq{font-family:"Cambria Math","Times New Roman",serif;font-size:14.5px;
+      background:var(--line2);border-radius:6px;padding:10px 12px;overflow-x:auto;white-space:nowrap}
+  .hidden{display:none}
+  #curveToggle.on,#peakToggle.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  #curveToggle.off,#peakToggle.off{background:#fff;border-color:var(--line);color:var(--ink2)}
+  option.optGood{color:#0f5a22;font-weight:700;background:#e3f1e6}
+  option.optBad{color:#8a1305;font-weight:700;background:#f7e0db}
+  #fitScope.selGood{color:#0f5a22;font-weight:700;border-color:#7fb58c;background:#eef8f0}
+  #fitScope.selBad{color:#8a1305;font-weight:700;border-color:#d9a294;background:#fbeeeb}
+  .badge{display:inline-block;margin-top:6px;padding:2px 10px;border-radius:12px;font-size:12px;font-weight:700}
+  .badge.good{background:#0f5a22;color:#fff} .badge.bad{background:#8a1305;color:#fff} .badge.mid{background:#dfe3e8;color:#4a5058}
+  table.cmp{border:1px solid #9aa3b0}
+  table.cmp th,table.cmp td{border:1px solid #b3bbc6;padding:6px 8px}
+  table.cmp th{background:#e1e5ea;color:#161a20}
+  table.cmp td.lab{text-align:left;font-weight:600;background:#f7f8fa}
+  table.cmp tr.good td{background:#e3f1e6}
+  table.cmp tr.base td{background:#eef1f4;font-style:normal}
+  table.cmp tr.bad td{background:#f7e0db}
+  table.cmp td.best{font-weight:700;color:#04264f;background:#c9ddf4;border-color:#8fb3dc}
+  table.cmp tr.good td.best{background:#bdd6f0}
+  table.cmp tr.bad td.best{background:#dccfe0}
+  table.cmp td.ok{color:#0f5a22;font-weight:800;font-size:14px} table.cmp td.no{color:#8a1305;font-weight:800;font-size:14px}
+  code{background:var(--line2);padding:1px 5px;border-radius:4px;font-size:12.5px}
+</style>
+
+<style>
+  
+  .wrap{max-width:none;padding:0;display:grid;grid-template-columns:272px minmax(0,1fr);min-height:100vh}
+  nav.side{position:sticky;top:0;height:100vh;overflow-y:auto;background:#fff;border-right:1px solid var(--line);
+    padding:18px 14px 24px}
+  nav.side h1{font-size:16px;margin:0 6px 2px;line-height:1.35}
+  nav.side .sub{font-size:12px;margin:0 6px 14px}
+  nav.side .mode{font-size:11.5px;color:var(--accent);background:var(--accent-bg);border-radius:6px;
+    padding:4px 8px;margin:0 0 10px;display:none}
+  .nav-item{display:block;width:100%;text-align:left;border:1px solid transparent;border-radius:8px;
+    padding:8px 10px;margin-bottom:4px;background:none;cursor:pointer;line-height:1.35}
+  .nav-item:hover{background:var(--line2)}
+  .nav-item.active{background:var(--accent-bg);border-color:#cfdcea}
+  .nav-item .t{display:block;font-size:13.5px;font-weight:600;color:var(--ink)}
+  .nav-item.active .t{color:var(--accent)}
+  .nav-item .d{display:block;font-size:11.5px;color:var(--ink3);margin-top:1px}
+  .nav-item.off .t{color:var(--ink3);font-weight:500}
+  .nav-item.off .d{color:#a2a8b1}
+  .nav-item .off-tag{font-size:10.5px;color:#a2a8b1;margin-left:4px;font-weight:400}
+  main.content{padding:24px 26px 80px;min-width:0}
+  .pane{display:none}
+  .pane.active{display:block}
+  .pane .ph{border:1px dashed var(--line);border-radius:10px;padding:26px 20px;color:var(--ink3);
+    font-size:13px;background:#fff}
+  .pane .card{margin-bottom:16px}
+  @media (max-width:900px){
+    .wrap{grid-template-columns:1fr}
+    nav.side{position:static;height:auto;border-right:none;border-bottom:1px solid var(--line)}
+    main.content{padding:18px 16px 60px}
+  }
+</style>
+<style>
+  
+  .usebox{background:#fff;border-bottom:2px solid var(--accent);padding:12px 24px 10px;font-size:13.5px;line-height:1.55;color:var(--ink)}
+  .usebox .ubh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:4px}
+  .usebox .ubh b{font-size:14.5px;color:var(--accent)}
+  .usebox .ubh a.lang{font-size:13px;font-weight:600;color:var(--accent);border:1px solid var(--accent);border-radius:6px;padding:1px 10px;text-decoration:none}
+  .usebox .ubody{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 32px}
+  .usebox p{margin:0 0 6px}
+  .usebox a{color:var(--accent);white-space:nowrap}
+  @media (max-width:900px){ .usebox{padding:12px 16px 8px} .usebox .ubody{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+<div class="usebox" id="useNotice">
+  <div class="ubh"><b>Information for users</b><a class="lang" href="https://asd20659422-droid.github.io/" lang="ko">한국어</a></div>
+  <div class="ubody">
+    <div>
+      <p>This program is provided free of charge for research purposes.<br>It runs in a web browser without installation.</p>
+    </div>
+    <div>
+      <p>If you use this program in your research, please cite the following doctoral thesis:<br>Kim MS: Peak analysis of clinical contrast sensitivity results using the Barten model. Konyang University PhD Thesis, 2027.</p>
+      <p>Contact: Min Seok Kim · ORCID <a href="https://orcid.org/0009-0001-3167-6930">https://orcid.org/0009-0001-3167-6930</a> · <a href="mailto:eyedear-ms@naver.com">eyedear-ms@naver.com</a></p>
+    </div>
+  </div>
+</div>
+<div class="wrap">
+
+<h1>Barten Model Fitting Program for Contrast Sensitivity Functions</h1>
+<p class="sub">Enter the fixed constants and the clinical contrast sensitivity results at each luminance to fit the three parameters σ<sub>0</sub>, η and k
+and draw the contrast sensitivity function and its peak.</p>
+
+
+<div class="card">
+  <h2>1. Equations used in the calculation</h2>
+  <p class="hint">The equations below are the contrast sensitivity function of Barten (1999) for binocular vision. They are the equations the program actually calculates.</p>
+  <div class="eq">S(u) = (M<sub>opt</sub>(u) / k) · [ (2/T)·(1/X<sub>0</sub>² + 1/X<sub>max</sub>² + u²/N<sub>max</sub>²)·( 1/(η·p·E) + Φ<sub>0</sub>/(1 − e<sup>−(u/u<sub>0</sub>)²</sup>) ) ]<sup>−1/2</sup></div>
+  <div class="eq" style="margin-top:8px">M<sub>opt</sub>(u) = e<sup>−2π²σ²u²</sup> ,  σ = √(σ<sub>0</sub>² + (C<sub>ab</sub>·d)²) ,
+    d = 5 − 3·tanh(0.4·log<sub>10</sub>(L·X<sub>0</sub>²/40²)) ,
+    E = (π d²/4)·L·(1 − (d/9.7)² + (d/12.4)⁴)</div>
+  <p class="note">σ<sub>0</sub> and C<sub>ab</sub>·d are in arcmin and are converted to degrees (deg) in the calculation. d is in mm and E in troland.
+    The fitted parameters are σ<sub>0</sub>, η and k; all others are fixed constants.
+    Depending on the target shape, X<sub>0</sub>² in the two places is replaced by (π/4)X<sub>0</sub>² for a circular target and by X<sub>0</sub>·Y<sub>0</sub> for a rectangular target (Barten, p. 28).</p>
+</div>
+
+
+<div class="card">
+  <h2>2. Fixed constants</h2>
+  <p class="hint">The default values are those of Barten (1999). Change only the values you need.
+    <button id="resetConst" class="mini" style="margin-left:6px">Restore defaults</button></p>
+
+  <fieldset>
+    <legend>Angular size of the object X<sub>0</sub></legend>
+    <div class="radios" style="margin-bottom:10px">
+      <label><input type="radio" name="x0mode" value="calc" checked> Calculate from the target size and test distance (X<sub>0</sub> = 2·arctan(h/2D); for a rectangle, Y<sub>0</sub> = 2·arctan(v/2D))</label>
+      <label><input type="radio" name="x0mode" value="direct"> Enter directly</label>
+    </div>
+    <div class="grid g4">
+      <label class="f">Target shape
+        <select id="c_shape">
+          <option value="circle" selected>Circle (X₀² → (π/4)X₀²)</option>
+          <option value="square">Square (X₀² unchanged)</option>
+          <option value="rect">Rectangle (X₀² → X₀·Y₀)</option>
+        </select></label>
+      <label class="f">Target width h <span class="u">(cm; diameter if circular)</span><input type="number" id="c_h" value="9" step="0.1"></label>
+      <label class="f rectOnly" style="display:none">Target height v <span class="u">(cm)</span><input type="number" id="c_v" value="9" step="0.1"></label>
+      <label class="f">Test distance D <span class="u">(cm)</span><input type="number" id="c_D" value="300" step="1"></label>
+      <label class="f">X<sub>0</sub> — horizontal angular size <span class="u">(deg)</span><input type="number" id="c_X0" value="1.72" step="0.01" readonly></label>
+      <label class="f rectOnly" style="display:none">Y<sub>0</sub> — vertical angular size <span class="u">(deg)</span><input type="number" id="c_Y0" value="1.72" step="0.01" readonly></label>
+    </div>
+    <p class="note" id="x0note" style="margin-top:8px"></p>
+  </fieldset>
+
+  <div class="grid g4">
+    <label class="f">T — integration time of the eye <span class="u">(s)</span><input type="number" id="c_T" value="0.1" step="0.01"></label>
+    <label class="f">X<sub>max</sub> — maximum angular size of the integration area <span class="u">(deg)</span><input type="number" id="c_Xmax" value="12" step="0.1"></label>
+    <label class="f">N<sub>max</sub> — maximum number of cycles for integration <span class="u">(cycles)</span><input type="number" id="c_Nmax" value="15" step="0.1"></label>
+    <label class="f">Φ<sub>0</sub> — spectral density of the neural noise <span class="u">(s·deg²)</span><input type="text" id="c_Phi0" value="3e-8"></label>
+    <label class="f">C<sub>ab</sub> — optical aberration coefficient <span class="u">(arcmin/mm)</span><input type="number" id="c_Cab" value="0.08" step="0.001"></label>
+    <label class="f">u<sub>0</sub> — spatial frequency above which lateral inhibition ceases <span class="u">(cpd)</span><input type="number" id="c_u0" value="7" step="0.1"></label>
+    <label class="f">p — photon conversion factor <span class="u">(photons/s·deg²·td)</span><input type="text" id="c_p" value="1.247e6"></label>
+    <label class="f">Viewing
+      <select id="c_binoc" autocomplete="off"><option value="1" selected>Binocular (equation as is)</option><option value="0">Monocular (÷√2)</option></select>
+    </label>
+  </div>
+</div>
+
+
+<div class="card">
+  <h2>3. Clinical contrast sensitivity results</h2>
+  <p class="hint">Luminance conditions can be added with [Add luminance]. Empty cells are excluded from the fit.
+    <b>Rows with the same dataset name and the same luminance are grouped automatically</b>, and all measured points of those rows are fitted together (e.g., 3 rows at 85 cd/m² → 15 points).
+    Rows with different dataset names are fitted separately even at the same luminance (e.g., before and after cataract surgery). Other datasets are appended to the table with [＋ Add dataset].
+    The initial values are the clinical contrast sensitivity results of Lee et al. (2012, N = 63).</p>
+
+  <fieldset style="margin-bottom:14px"><legend>Load example data</legend>
+    <div class="row">
+      <label class="f" style="min-width:420px;flex:1">Contrast sensitivity taken from published data <span class="u">(selecting one changes the table and the binocular/monocular setting)</span>
+        <select id="preset">
+          <option value="">— Enter manually —</option>
+          <optgroup label="Normal">
+            <option value="lee2012">Normal — Lee et al. 2012, FACT, 120·100·80·40·10 cd/m², binocular</option>
+          </optgroup>
+          <optgroup label="Glaucoma">
+            <option value="bambo2016e">Primary open-angle glaucoma, early — Bambo et al. 2016, CSV-1000E, 85 cd/m², monocular</option>
+            <option value="bambo2016m">Primary open-angle glaucoma, moderate — Bambo et al. 2016, CSV-1000E, 85 cd/m², monocular</option>
+          </optgroup>
+          <optgroup label="Cataract">
+            <option value="savini2019pre">Cataract, before surgery — Savini et al. 2019, CSO Vision Chart gratings, 125 cd/m², monocular</option>
+            <option value="savini2019post">Cataract, 1 month after surgery — Savini et al. 2019, CSO Vision Chart gratings, 125 cd/m², monocular</option>
+          </optgroup>
+          <optgroup label="Macular degeneration (CSV-1000)">
+            <option value="bang18b">Intermediate AMD, baseline — Bang et al. 2018, CSV-1000, 85 cd/m² (assumed), monocular</option>
+          </optgroup>
+          <optgroup label="Epiretinal membrane (FACT)">
+            <option value="liu2018erm">Eyes with epiretinal membrane (ERM) — Liu et al. 2018, Optec 6500 FACT, 85 cd/m², monocular</option>
+            <option value="liu2018fellow">Fellow eyes of ERM patients — Liu et al. 2018, Optec 6500 FACT, 85 cd/m², monocular</option>
+          </optgroup>
+          <optgroup label="Amblyopia · children (FACT)">
+            <option value="wang2017ma">Ametropic amblyopia (children) — Wang et al. 2017, Optec 6500 FACT, 85 cd/m², monocular</option>
+            <option value="wang2017nc">Normal control children — Wang et al. 2017, Optec 6500 FACT, 85 cd/m², monocular</option>
+          </optgroup>
+        </select></label>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <label class="f" style="min-width:420px;flex:1">Add another dataset to the table <span class="u">(appended; the current rows are kept)</span>
+        <select id="presetAdd"></select></label>
+      <button id="addPreset" style="align-self:flex-end">＋ Add dataset</button>
+    </div>
+    <div id="presetNote" class="note" style="margin-top:8px"></div>
+  </fieldset>
+  <div class="row" style="margin-bottom:14px">
+  <label class="f" style="max-width:420px;flex:1">Spatial frequency columns <span class="u">(cpd, comma-separated)</span>
+    <input type="text" id="freqs" value="1.5, 3, 6, 12, 18"></label>
+  <label class="f" style="width:260px">Test device <span class="u">(set automatically by example data; used for the normal range shading)</span>
+    <select id="device"><option value="fact" selected>FACT (Optec 6500, etc.)</option><option value="csv">CSV-1000</option><option value="none">Other (no normal range)</option></select></label>
+  </div>
+
+  <div class="tblwrap"><table id="dataTable"></table></div>
+  <p class="note" id="groupNote" style="margin-top:8px"></p>
+
+  <div class="row" style="margin-top:12px">
+    <button id="addRow">＋ Add luminance</button>
+    <button id="fillDemo" class="mini">Reload the data of Lee et al. (2012)</button>
+    <button id="clearData" class="mini">Clear all</button>
+  </div>
+</div>
+
+
+<div class="card">
+  <h2>4. Fitting</h2>
+  <p class="hint">σ<sub>0</sub>, η and k are fitted at each luminance by the Levenberg–Marquardt method.</p>
+  <div class="grid g4" style="margin-bottom:14px">
+    <input type="hidden" id="fitScope" value="p_sek">
+    <label class="f">Residual criterion
+      <select id="residMode">
+        <option value="lin" selected>Linear (difference in S)</option>
+        <option value="log">Log (difference in log₁₀S)</option>
+      </select></label>
+    <label class="f">Initial σ<sub>0</sub> — baseline optical spread <span class="u">(arcmin)</span><input type="number" id="i_s0" value="0.5" step="0.01"></label>
+    <label class="f">Initial η — quantum efficiency <span class="u">(ratio)</span><input type="number" id="i_eta" value="0.03" step="0.001"></label>
+    <label class="f">Initial k — signal-to-noise ratio<input type="number" id="i_k" value="3" step="0.1"></label>
+  </div>
+  <fieldset style="margin-bottom:14px"><legend>Fixing parameters (when there are only 4 measured points, or when comparing an eye disease example with normal values)</legend>
+    <div class="row">
+      <label class="f" style="width:250px"><input type="checkbox" id="fx_eta"> Fix η <span class="u">(%)</span><input type="number" id="fx_etav" value="3" step="0.001" min="0"></label>
+      <label class="f" style="width:250px"><input type="checkbox" id="fx_s0"> Fix σ₀ <span class="u">(arcmin)</span><input type="number" id="fx_s0v" value="0.620" step="0.001" min="0"></label>
+    </div>
+    <p class="note" style="margin-top:8px">A fixed parameter is excluded from the fit and this value is used. The default η of 3 % is the representative value of Barten (1999, p. 37), and the default σ₀ of 0.620 arcmin is the value obtained by fitting the data of Lee et al. (2012) with σ₀ and η common and k per luminance (η of the same fit: 0.445 %).
+      In 4-point data without 1.5 cpd, such as CSV-1000 data, η cannot be determined because of insufficient low-frequency information (η → ∞ in the fit), so η must be fixed; σ₀ and k are then fitted to the 4 points (2 degrees of freedom).</p>
+  </fieldset>
+  <div class="row"><button id="runFit" class="primary">Run fit</button>
+    <span id="status" style="color:var(--ink3);font-size:12.5px"></span></div>
+  <div class="warnbox" id="warnbox"></div>
+
+</div>
+
+<div id="normView">
+
+
+<div class="card" id="resultCard" style="display:none">
+  <h2>5. Fitting results</h2>
+  <p class="hint">Values in parentheses are relative standard errors (%). The ± values after f<sub>p</sub> and S<sub>p</sub> are the standard errors of the peak, obtained by propagating the parameter covariance to the peak (delta method). R² is calculated on a linear scale.</p>
+  <div id="usedConst" style="font-size:12.5px;color:var(--ink2);background:var(--line2);
+       border-radius:6px;padding:7px 11px;margin-bottom:12px"></div>
+  <div class="tblwrap"><table id="resTable"></table></div>
+  <div class="row" style="margin-top:12px">
+    <button id="copyRes" class="mini">Copy results as a table (TSV)</button>
+    <button id="csvRes" class="mini">Download CSV</button>
+  </div>
+  <p class="note">σ<sub>0</sub>: baseline optical spread (arcmin) · η: quantum efficiency · k: signal-to-noise ratio ·
+    f<sub>p</sub>: peak spatial frequency (cpd) · S<sub>p</sub>: peak contrast sensitivity · d, E: pupil diameter (mm) and retinal illuminance (td) calculated from the fixed constants and luminance</p>
+</div>
+
+
+<div class="card" id="plotCard" style="display:none">
+  <h2>6. Graphs</h2>
+  <div class="row g6bar">
+    <label class="f" style="width:215px">Style
+      <select id="styleMode"><option value="bw" selected>Black and white (for papers)</option><option value="color">Color</option></select></label>
+    <label class="f">Fitted curve
+      <button id="curveToggle" type="button" class="off" title="Off: clinical values only; on: clinical values + fitted curve">Off</button></label>
+    <label class="f">Peak of fitted curve (●)
+      <button id="peakToggle" type="button" class="off" title="Peak symbol and peak values of the fitted curve">Off</button></label>
+    <label class="f" style="width:100px">Peak values
+      <select id="peakLabel"><option value="1" selected>Show</option><option value="0">Hide</option></select></label>
+    <label class="f" style="width:150px">Repeated points at the same luminance
+      <select id="showReps"><option value="0" selected>Mean only</option><option value="1">As small symbols</option></select></label>
+    <label class="f" style="width:140px">Axis labels
+      <select id="axLang"><option value="en" selected>English</option></select></label>
+    <label class="f" style="width:150px"><span id="bandLbl">Normal range — FACT</span>
+      <select id="bandShow"><option value="0">Hide</option>
+        <option value="1" selected>Show as shading</option></select></label>
+    <label class="f">&nbsp;<button id="g6MoreBtn" type="button">More settings ▾</button></label>
+    <div id="g6More">
+      <div class="row">
+        <label class="f" style="width:200px">Normal range spatial frequencies <span class="u">(comma)</span>
+          <input type="text" id="bandF" value="1.5, 3, 6, 12, 18"></label>
+        <label class="f" style="width:200px">Normal range upper limits <span class="u">(comma)</span>
+          <input type="text" id="bandHi" value="90, 129, 142, 95, 52"></label>
+        <label class="f" style="width:200px">Normal range lower limits <span class="u">(comma)</span>
+          <input type="text" id="bandLo" value="33, 49, 55, 17, 6"></label>
+        <label class="f" style="width:130px">Legend position
+          <select id="legPos">
+            <option value="bl" selected>Bottom left</option><option value="br">Bottom right</option>
+            <option value="tl">Top left</option><option value="tr">Top right</option>
+            <option value="none">Hide</option>
+          </select></label>
+        <label class="f" style="width:90px">Font size
+          <input type="number" id="fsize" value="19" min="7" max="30" step="0.5"></label>
+        <label class="f" style="width:90px">Symbol size
+          <input type="number" id="symsize" value="9" min="3" max="30" step="0.5"></label>
+        <label class="f" style="width:90px">x min<input type="number" id="xmin" value="1.4" step="0.1"></label>
+        <label class="f" style="width:90px">x max<input type="number" id="xmax" value="19" step="1"></label>
+        <label class="f" style="width:90px">y min<input type="number" id="ymin" value="5" step="1"></label>
+        <label class="f" style="width:90px">y max<input type="number" id="ymax" value="150" step="10"></label>
+        <button id="redraw" style="align-self:flex-end">Redraw</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="plotLayout" id="plotLayout">
+  <div class="plotbox pbA">
+    <div class="cap"><span id="capAll">(a) All luminance conditions — symbols: clinical results (mean of repeated measurements), lines: fitted contrast sensitivity functions, ●: peaks</span>
+      <span class="dl"><button class="mini" data-dl="plotAll" data-fmt="svg">SVG</button><button class="mini" data-dl="plotAll" data-fmt="png">PNG</button></span></div>
+    <div class="svgbox"><svg id="plotAll" viewBox="0 0 760 470" role="img"></svg></div>
+  </div>
+  <div class="plots" id="plotsEach"></div>
+  </div>
+</div>
+
+
+<div class="card" id="peakCard" style="display:none">
+  <h2>7. Peaks as a function of luminance and regression</h2>
+  <p class="hint">The model peaks are regressed on luminance. The regression equation has the form y = a·e<sup>−L/b</sup> + c.
+    The measured peak is the measured point with the highest contrast sensitivity at each luminance; if several rows are entered for the same luminance, it is the point with the highest mean at each frequency.</p>
+  <div class="row" style="margin-bottom:14px">
+    <label class="f" style="width:360px">Values used for regression
+      <select id="regRound">
+        <option value="1" selected>Rounded to one decimal place (as in the tables)</option>
+        <option value="0">Unrounded values</option>
+      </select></label>
+    <label class="f" style="width:180px">Luminance axis direction
+      <select id="lumDir"><option value="desc" selected>High → 0</option><option value="asc">0 → high</option></select></label>
+    <label class="f" style="width:150px">Measured peak
+      <select id="showMeas"><option value="1" selected>Show</option><option value="0">Hide</option></select></label>
+  </div>
+  <div class="fitGrid2 fitbox" id="peakBox">
+    <div class="plotbox">
+      <div class="cap"><span>Peak spatial frequency as a function of luminance</span>
+        <span class="dl"><button class="mini" data-dl="peakF" data-fmt="svg">SVG</button><button class="mini" data-dl="peakF" data-fmt="png">PNG</button></span></div>
+      <div class="svgbox"><svg id="peakF" viewBox="0 0 470 340"></svg></div>
+      <div class="eq" id="eqF" style="margin:4px 6px 2px"></div>
+    </div>
+    <div class="plotbox">
+      <div class="cap"><span>Peak contrast sensitivity as a function of luminance</span>
+        <span class="dl"><button class="mini" data-dl="peakS" data-fmt="svg">SVG</button><button class="mini" data-dl="peakS" data-fmt="png">PNG</button></span></div>
+      <div class="svgbox"><svg id="peakS" viewBox="0 0 470 340"></svg></div>
+      <div class="eq" id="eqS" style="margin:4px 6px 2px"></div>
+    </div>
+  </div>
+  <div class="tblwrap compactTbl" id="peakTblWrap" style="margin-top:10px"><table id="peakTable"></table></div>
+  <div class="warnbox" id="regWarn"></div>
+</div>
+
+
+<div class="card" id="lumCard" style="display:none">
+  <h2>8. Contrast sensitivity functions at unmeasured luminances (interpolation)</h2>
+  <p class="hint">Choose a luminance between the fitted luminances to draw its contrast sensitivity function and peak.
+     The three parameters are obtained by <b>linear interpolation</b> of the fitted values against log luminance.
+     These are not measured values but values obtained by connecting the fitted luminances.</p>
+  <div class="row" style="margin-bottom:10px">
+    <label class="f" style="width:170px">Fitted curves
+      <select id="lumGhost"><option value="1" selected>Show faintly</option><option value="0">Hide</option></select></label>
+    <label class="f" style="width:150px">Peak values
+      <select id="lumPeakLabel"><option value="1" selected>Show</option><option value="0">Hide</option></select></label>
+  </div>
+  <div class="row" style="align-items:center;gap:12px;margin-bottom:6px">
+    <label class="f" style="flex:1;min-width:260px">Luminance L <span class="u">(cd/m²)</span>
+      <input type="range" id="lumSlider" style="width:100%"></label>
+    <label class="f" style="width:150px">Enter value
+      <input type="number" id="lumValue" step="0.1"></label>
+    <button class="mini" id="lumStep">Snap to a fitted luminance</button>
+  </div>
+  <div class="lumSplit">
+  <div class="fitbox" id="lumBox">
+  <div class="plotbox">
+    <div class="cap"><span id="lumCap"></span>
+      <span class="dl"><button class="mini" data-dl="plotLum" data-fmt="svg">SVG</button><button class="mini" data-dl="plotLum" data-fmt="png">PNG</button></span></div>
+    <div class="svgbox"><svg id="plotLum" viewBox="0 0 760 520"></svg></div>
+  </div>
+  </div>
+  <div class="lumSide">
+  <div class="tblwrap compactTbl" id="lumTblWrap"><table id="lumTbl"></table></div>
+  <p class="note" id="lumNote" style="margin-top:6px;font-size:11.5px">
+    <b>Linear interpolation</b> passes exactly through the values at the fitted luminances and only connects the values between them.
+    At a fitted luminance it gives exactly the values in the table of section 5.
+    <b>Regression</b> fits one equation that passes as close as possible to all points, so it deviates slightly even at the fitted luminances.
+    The table above shows both values side by side for comparison.</p>
+  <div class="warnbox" id="lumWarn"></div>
+  </div></div>
+</div>
+
+</div><!-- /normView -->
+
+<div id="cmpView" style="display:none">
+
+
+<div class="card">
+  <h2>5. Fitting results — per luminance vs global</h2>
+  <p class="hint">Results of fitting the two methods with the same data, fixed constants, initial values and residual criterion.</p>
+  <div id="cmpHead" style="font-size:12.5px;color:var(--ink2);background:var(--line2);
+       border-radius:6px;padding:9px 12px;margin-bottom:16px"></div>
+
+  <h3 style="font-size:13.5px;margin:18px 0 8px">5-1. Parameters</h3>
+  <p class="hint" style="margin-bottom:8px">Values in parentheses are relative standard errors (%).</p>
+  <div class="tblwrap"><table id="cmpParam"></table></div>
+
+  <h3 style="font-size:13.5px;margin:22px 0 8px">5-2. Goodness of fit and peaks at each luminance</h3>
+  <div class="tblwrap"><table id="cmpFit"></table></div>
+  <p class="note">The measured peak is the measured point with the highest contrast sensitivity at that luminance.
+    Δ is the model peak contrast sensitivity minus the measured peak; it is shown in brown when |Δ| of the global fit is larger.</p>
+
+  <h3 style="font-size:13.5px;margin:22px 0 8px">5-3. Residuals (model − clinical results)</h3>
+  <p class="hint" style="margin-bottom:8px">If <b>all residuals at one luminance have the same sign</b>,
+    the curve passes systematically on one side of the data.</p>
+  <div class="tblwrap"><table id="cmpResid"></table></div>
+
+  <div class="row" style="margin-top:16px">
+    <button id="cmpCopy" class="mini">Copy comparison table (TSV)</button>
+    <button id="cmpCsv" class="mini">Download CSV</button>
+  </div>
+</div>
+
+
+<div class="card">
+  <h2>6. Contrast sensitivity functions — per luminance vs global</h2>
+  <p class="hint">Solid lines: per-luminance fit; dashed lines: global fit; points: clinical results.
+    Axis ranges, font size and other settings follow the graph settings of section 6.</p>
+  <div class="plots" id="cmpPlots"></div>
+</div>
+
+
+<div class="card">
+  <h2>7. Peaks as a function of luminance — per luminance vs global</h2>
+  <p class="hint">The three series (measured peak, per-luminance fit, global fit) are drawn in one graph.
+    The regression equation has the form y = a·e<sup>−L/b</sup> + c.</p>
+  <div class="plots">
+    <div class="plotbox">
+      <div class="cap">Peak spatial frequency as a function of luminance</div>
+      <svg id="cmpPkF" viewBox="0 0 470 340"></svg>
+      <div class="row" style="padding:4px 6px">
+        <button class="mini" data-dl="cmpPkF" data-fmt="svg">SVG</button>
+        <button class="mini" data-dl="cmpPkF" data-fmt="png">PNG</button></div>
+    </div>
+    <div class="plotbox">
+      <div class="cap">Peak contrast sensitivity as a function of luminance</div>
+      <svg id="cmpPkS" viewBox="0 0 470 340"></svg>
+      <div class="row" style="padding:4px 6px">
+        <button class="mini" data-dl="cmpPkS" data-fmt="svg">SVG</button>
+        <button class="mini" data-dl="cmpPkS" data-fmt="png">PNG</button></div>
+    </div>
+  </div>
+  <div class="tblwrap" style="margin-top:14px"><table id="cmpReg"></table></div>
+  <p class="note">The smaller the decay constant <i>b</i>, the more steeply the value falls as luminance decreases.
+    The <i>R</i>² of each series refers to its own points, and because the total variation (SST) differs among the series,
+    it cannot be used to compare the series.</p>
+</div>
+
+
+<div class="card">
+  <h2>8. Comparison summary</h2>
+  <p class="hint">Items in which the global fit is worse are shown in brown.</p>
+  <div class="tblwrap"><table id="cmpSum"></table></div>
+  <div class="warnbox" id="cmpWarn"></div>
+</div>
+
+</div><!-- /cmpView -->
+
+<script>
+"use strict";
+
+
+const LN10 = Math.LN10;
+
+function pupilDiameter(L, Xsq){         
+  return 5 - 3*Math.tanh(0.4*Math.log10(L*Xsq/1600));
+}
+function retinalIlluminance(L, d){      
+  return Math.PI*d*d/4 * L * (1 - Math.pow(d/9.7,2) + Math.pow(d/12.4,4));
+}
+
+function condConstants(L, C){
+  const d = pupilDiameter(L, C.Xsq);
+  const E = retinalIlluminance(L, d);
+  return {d:d, E:E};
+}
+
+function csf(u, s0, eta, k, C, cc){
+  const sigDeg = Math.sqrt(s0*s0 + Math.pow(C.Cab*cc.d,2))/60;
+  const Mopt = Math.exp(-2*Math.PI*Math.PI*sigDeg*sigDeg*u*u);
+  const t1 = (2/C.T)*(1/C.Xsq + 1/(C.Xmax*C.Xmax) + u*u/(C.Nmax*C.Nmax));
+  const t2 = 1/(eta*C.p*cc.E) + C.Phi0/(1 - Math.exp(-Math.pow(u/C.u0,2)));
+  const S = (Mopt/k)/Math.sqrt(t1*t2);
+  return C.binoc ? S : S/Math.SQRT2;
+}
+
+function findPeak(s0, eta, k, C, cc){
+  const N=1200, a0=Math.log10(0.1), b0=Math.log10(80);
+  let bi=0, bv=-1;
+  const U=[],V=[];
+  for(let i=0;i<=N;i++){
+    const u=Math.pow(10, a0+(b0-a0)*i/N), v=csf(u,s0,eta,k,C,cc);
+    U.push(u); V.push(v);
+    if(v>bv){bv=v; bi=i;}
+  }
+  let a=U[Math.max(bi-1,0)], b=U[Math.min(bi+1,N)];
+  const g=(Math.sqrt(5)-1)/2;
+  for(let i=0;i<120;i++){
+    const c=b-g*(b-a), dd=a+g*(b-a);
+    if(csf(c,s0,eta,k,C,cc) > csf(dd,s0,eta,k,C,cc)) b=dd; else a=c;
+  }
+  const um=(a+b)/2;
+  return {f:um, S:csf(um,s0,eta,k,C,cc)};
+}
+
+
+
+function peakSE(pfun, q, idx, cov, C, cc){
+  const out={f:NaN,S:NaN};
+  if(!cov) return out;
+  const h=1e-3, g=[];
+  for(const a of idx){
+    if(a<0){ g.push(null); continue; }
+    const qp=q.slice(), qm=q.slice(); qp[a]+=h; qm[a]-=h;
+    const P=pfun(qp), M=pfun(qm);
+    const A=findPeak(P.s0,P.eta,P.k,C,cc), B=findPeak(M.s0,M.eta,M.k,C,cc);
+    g.push([(A.f-B.f)/(2*h),(A.S-B.S)/(2*h)]);
+  }
+  let vf=0,vS=0;
+  idx.forEach((a,i)=>{ if(a<0) return; idx.forEach((b,j)=>{ if(b<0) return;
+    vf+=g[i][0]*cov[a][b]*g[j][0]; vS+=g[i][1]*cov[a][b]*g[j][1]; }); });
+  if(vf>=0&&isFinite(vf)) out.f=Math.sqrt(vf);
+  if(vS>=0&&isFinite(vS)) out.S=Math.sqrt(vS);
+  return out;
+}
+function solve3(A, b){                       
+  const M=[[A[0][0],A[0][1],A[0][2],b[0]],
+           [A[1][0],A[1][1],A[1][2],b[1]],
+           [A[2][0],A[2][1],A[2][2],b[2]]];
+  for(let c=0;c<3;c++){
+    let p=c; for(let r=c+1;r<3;r++) if(Math.abs(M[r][c])>Math.abs(M[p][c])) p=r;
+    if(Math.abs(M[p][c])<1e-300) return null;
+    const t=M[c]; M[c]=M[p]; M[p]=t;
+    for(let r=0;r<3;r++){ if(r===c) continue;
+      const f=M[r][c]/M[c][c];
+      for(let j=c;j<4;j++) M[r][j]-=f*M[c][j];
+    }
+  }
+  return [M[0][3]/M[0][0], M[1][3]/M[1][1], M[2][3]/M[2][2]];
+}
+function inv3(A){
+  const [a,b,c]=A[0],[d,e,f]=A[1],[g,h,i]=A[2];
+  const det=a*(e*i-f*h)-b*(d*i-f*g)+c*(d*h-e*g);
+  if(!isFinite(det)||Math.abs(det)<1e-300) return null;
+  return [[(e*i-f*h)/det,(c*h-b*i)/det,(b*f-c*e)/det],
+          [(f*g-d*i)/det,(a*i-c*g)/det,(c*d-a*f)/det],
+          [(d*h-e*g)/det,(b*g-a*h)/det,(a*e-b*d)/det]];
+}
+
+function fitCondition(uArr, yArr, L, C, init, logResid){
+  const cc = condConstants(L, C);
+  const n = uArr.length;
+  const pred = q => uArr.map(u => csf(u, Math.exp(q[0]), Math.exp(q[1]), Math.exp(q[2]), C, cc));
+  const resid = q => {
+    const P = pred(q);
+    return P.map((v,i) => {
+      if(!isFinite(v) || v<=0) return 1e6;
+      return logResid ? (Math.log10(v)-Math.log10(yArr[i])) : (v-yArr[i]);
+    });
+  };
+  const sse = r => r.reduce((s,v)=>s+v*v, 0);
+
+  let q = [Math.log(init.s0), Math.log(init.eta), Math.log(init.k)];
+  let r = resid(q), S = sse(r), lam = 1e-3, ok = false;
+
+  for(let iter=0; iter<400; iter++){
+    
+    const J = [];
+    for(let i=0;i<n;i++) J.push([0,0,0]);
+    for(let j=0;j<3;j++){
+      const h=1e-5;
+      const qp=q.slice(), qm=q.slice(); qp[j]+=h; qm[j]-=h;
+      const rp=resid(qp), rm=resid(qm);
+      for(let i=0;i<n;i++) J[i][j]=(rp[i]-rm[i])/(2*h);
+    }
+    const A=[[0,0,0],[0,0,0],[0,0,0]], g=[0,0,0];
+    for(let i=0;i<n;i++){
+      for(let a=0;a<3;a++){
+        g[a]+=J[i][a]*r[i];
+        for(let b=0;b<3;b++) A[a][b]+=J[i][a]*J[i][b];
+      }
+    }
+    let stepped=false;
+    for(let t=0;t<40;t++){
+      const Ad=[A[0].slice(),A[1].slice(),A[2].slice()];
+      for(let a=0;a<3;a++) Ad[a][a] += lam*(A[a][a]>1e-300?A[a][a]:1);
+      const dq = solve3(Ad, [-g[0],-g[1],-g[2]]);
+      if(!dq){ lam*=10; continue; }
+      const qn=[q[0]+dq[0], q[1]+dq[1], q[2]+dq[2]];
+      if(!qn.every(isFinite)){ lam*=10; continue; }
+      const rn=resid(qn), Sn=sse(rn);
+      if(Sn < S){
+        const rel=(S-Sn)/Math.max(S,1e-300);
+        q=qn; r=rn; S=Sn; lam=Math.max(lam/10,1e-12); stepped=true;
+        if(rel<1e-14) ok=true;
+        break;
+      }
+      lam*=10;
+      if(lam>1e14){ ok=true; break; }
+    }
+    if(!stepped || ok) break;
+  }
+
+  const s0=Math.exp(q[0]), eta=Math.exp(q[1]), k=Math.exp(q[2]);
+  const P = pred(q);
+  const ybar = yArr.reduce((a,b)=>a+b,0)/n;
+  const ssr = yArr.reduce((a,y,i)=>a+Math.pow(P[i]-y,2),0);
+  const sst = yArr.reduce((a,y)=>a+Math.pow(y-ybar,2),0);
+  const R2 = sst>0 ? 1-ssr/sst : NaN;
+  const rmse = Math.sqrt(ssr/n);
+
+  
+  let relSE=[NaN,NaN,NaN], COV=null;
+  const dof = n-3;
+  if(dof>0){
+    const J=[]; for(let i=0;i<n;i++) J.push([0,0,0]);
+    for(let j=0;j<3;j++){
+      const h=1e-5, qp=q.slice(), qm=q.slice(); qp[j]+=h; qm[j]-=h;
+      const rp=resid(qp), rm=resid(qm);
+      for(let i=0;i<n;i++) J[i][j]=(rp[i]-rm[i])/(2*h);
+    }
+    const A=[[0,0,0],[0,0,0],[0,0,0]];
+    for(let i=0;i<n;i++) for(let a=0;a<3;a++) for(let b=0;b<3;b++) A[a][b]+=J[i][a]*J[i][b];
+    const Ai=inv3(A);
+    if(Ai){
+      const s2 = sse(r)/dof;
+      relSE = [0,1,2].map(a => Math.sqrt(Math.max(s2*Ai[a][a],0)));
+      COV = Ai.map(row=>row.map(v=>v*s2));
+    }
+  }
+  const pk = findPeak(s0,eta,k,C,cc);
+  pk.se = peakSE(qq=>({s0:Math.exp(qq[0]),eta:Math.exp(qq[1]),k:Math.exp(qq[2])}), q, [0,1,2], COV, C, cc);
+  return {L:L, s0:s0, eta:eta, k:k, R2:R2, rmse:rmse, relSE:relSE,
+          d:cc.d, E:cc.E, peak:pk, u:uArr, y:yArr, pred:P, n:n};
+}
+
+
+function paramRelSE(resid, q, dof){
+  if(dof<=0) return [NaN,NaN,NaN];
+  const r=resid(q), n=r.length, J=[];
+  for(let i=0;i<n;i++) J.push([0,0,0]);
+  for(let j=0;j<3;j++){
+    const h=1e-5, qp=q.slice(), qm=q.slice(); qp[j]+=h; qm[j]-=h;
+    const rp=resid(qp), rm=resid(qm);
+    for(let i=0;i<n;i++) J[i][j]=(rp[i]-rm[i])/(2*h);
+  }
+  const A=[[0,0,0],[0,0,0],[0,0,0]];
+  for(let i=0;i<n;i++) for(let a=0;a<3;a++) for(let b=0;b<3;b++) A[a][b]+=J[i][a]*J[i][b];
+  const Ai=inv3(A); if(!Ai) return [NaN,NaN,NaN];
+  const s2=r.reduce((s,v)=>s+v*v,0)/dof;
+  return [0,1,2].map(a=>Math.sqrt(Math.max(s2*Ai[a][a],0)));
+}
+
+
+function fitGlobal(conds, C, init, logResid){
+  const ccs = conds.map(c=>condConstants(c.L, C));
+  const yAll=[]; conds.forEach(c=>c.y.forEach(v=>yAll.push(v)));
+  const predAll = q => {
+    const s0=Math.exp(q[0]), eta=Math.exp(q[1]), k=Math.exp(q[2]), out=[];
+    conds.forEach((c,ci)=>c.u.forEach(u=>out.push(csf(u,s0,eta,k,C,ccs[ci]))));
+    return out;
+  };
+  const resid = q => predAll(q).map((v,i)=>
+      (!isFinite(v)||v<=0) ? 1e6
+    : (logResid ? Math.log10(v)-Math.log10(yAll[i]) : v-yAll[i]));
+
+  let best=null;
+  const starts=[[init.s0,init.eta,init.k],[0.6,0.006,6.5],[0.5,0.03,3.0],[0.8,0.001,7.5]];
+  for(const s of starts){
+    const out=lm3(resid,[Math.log(s[0]),Math.log(s[1]),Math.log(s[2])],500);
+    if(!best || out.sse<best.sse) best=out;
+  }
+  const q=best.q, s0=Math.exp(q[0]), eta=Math.exp(q[1]), k=Math.exp(q[2]);
+  const relSE = paramRelSE(resid, q, yAll.length-3);
+
+  const out=[];
+  conds.forEach((c,ci)=>{
+    const pred=c.u.map(u=>csf(u,s0,eta,k,C,ccs[ci]));
+    const n=c.u.length, ybar=c.y.reduce((a,b)=>a+b,0)/n;
+    const ssr=c.y.reduce((a,y,i)=>a+Math.pow(pred[i]-y,2),0);
+    const sst=c.y.reduce((a,y)=>a+Math.pow(y-ybar,2),0);
+    out.push({L:c.L, s0:s0, eta:eta, k:k, R2: sst>0?1-ssr/sst:NaN,
+              rmse:Math.sqrt(ssr/n), relSE:relSE, d:ccs[ci].d, E:ccs[ci].E,
+              peak:findPeak(s0,eta,k,C,ccs[ci]), u:c.u, y:c.y, pred:pred, n:n});
+  });
+  return out;
+}
+
+
+function solveN(A,b){
+  const n=b.length, M=A.map((r,i)=>r.concat([b[i]]));
+  for(let c=0;c<n;c++){
+    let p=c; for(let r=c+1;r<n;r++) if(Math.abs(M[r][c])>Math.abs(M[p][c])) p=r;
+    if(Math.abs(M[p][c])<1e-300) return null;
+    const t=M[c]; M[c]=M[p]; M[p]=t;
+    for(let r=0;r<n;r++){ if(r===c) continue; const f=M[r][c]/M[c][c];
+      for(let j=c;j<=n;j++) M[r][j]-=f*M[c][j]; }
+  }
+  return M.map((r,i)=>r[n]/r[i]);
+}
+function invN(A){
+  const n=A.length, M=A.map((r,i)=>r.concat(Array.from({length:n},(_,j)=>i===j?1:0)));
+  for(let c=0;c<n;c++){
+    let p=c; for(let r=c+1;r<n;r++) if(Math.abs(M[r][c])>Math.abs(M[p][c])) p=r;
+    if(Math.abs(M[p][c])<1e-300) return null;
+    const t=M[c]; M[c]=M[p]; M[p]=t;
+    const d=M[c][c]; for(let j=0;j<2*n;j++) M[c][j]/=d;
+    for(let r=0;r<n;r++){ if(r===c) continue; const f=M[r][c];
+      for(let j=0;j<2*n;j++) M[r][j]-=f*M[c][j]; }
+  }
+  return M.map(r=>r.slice(n));
+}
+function jacN(resid,q){
+  const r0=resid(q), n=r0.length, m=q.length, J=[];
+  for(let i=0;i<n;i++) J.push(new Array(m).fill(0));
+  for(let j=0;j<m;j++){
+    const h=Math.max(1e-7,Math.abs(q[j])*1e-6), qp=q.slice(), qm=q.slice(); qp[j]+=h; qm[j]-=h;
+    const rp=resid(qp), rm=resid(qm);
+    for(let i=0;i<n;i++) J[i][j]=(rp[i]-rm[i])/(2*h);
+  }
+  return J;
+}
+function lmN(resid,q0,iters){
+  let q=q0.slice(), r=resid(q), S=r.reduce((a,v)=>a+v*v,0), lam=1e-3;
+  const m=q.length;
+  if(!isFinite(S)) return {q:q,sse:Infinity};
+  for(let it=0;it<iters;it++){
+    const J=jacN(resid,q), n=r.length;
+    const A=Array.from({length:m},()=>new Array(m).fill(0)), g=new Array(m).fill(0);
+    for(let i=0;i<n;i++) for(let a=0;a<m;a++){ g[a]+=J[i][a]*r[i]; for(let b=0;b<m;b++) A[a][b]+=J[i][a]*J[i][b]; }
+    let stepped=false, done=false;
+    for(let t=0;t<40;t++){
+      const Ad=A.map(r=>r.slice()); for(let a=0;a<m;a++) Ad[a][a]+=lam*(A[a][a]>1e-300?A[a][a]:1);
+      const dq=solveN(Ad,g.map(v=>-v)); if(!dq){ lam*=10; continue; }
+      const qn=q.map((v,i)=>v+dq[i]); if(!qn.every(isFinite)){ lam*=10; continue; }
+      const rn=resid(qn), Sn=rn.reduce((a,v)=>a+v*v,0);
+      if(isFinite(Sn)&&Sn<S){ const rel=(S-Sn)/Math.max(S,1e-300); q=qn; r=rn; S=Sn; lam=Math.max(lam/10,1e-12); stepped=true; if(rel<1e-14) done=true; break; }
+      lam*=10; if(lam>1e14){ done=true; break; }
+    }
+    if(!stepped||done) break;
+  }
+  return {q:q,sse:S};
+}
+
+
+function fitShared(conds, C, init, logResid, shared, fixed){
+  fixed=fixed||{};
+  const NAMES=['s0','eta','k'], isFx=NAMES.map(nm=>isFinite(fixed[nm])), isSh=NAMES.map((nm,j)=>!isFx[j]&&shared.includes(nm));
+  const ccs=conds.map(c=>condConstants(c.L,C));
+  const yAll=[]; conds.forEach(c=>c.y.forEach(v=>yAll.push(v)));
+  
+  const nFx=isFx.filter(Boolean).length, nSh=isSh.filter(Boolean).length, nPer=3-nSh-nFx;
+  const FIXV=NAMES.map(nm=>fixed[nm]);
+  const layout=ci=>{ let idx=0; const at=[0,0,0];
+    for(let j=0;j<3;j++) if(isSh[j]) at[j]=idx++;
+    for(let j=0;j<3;j++) if(!isSh[j]&&!isFx[j]) at[j]=nSh+ci*nPer+(idx++-nSh);
+    for(let j=0;j<3;j++) if(isFx[j]) at[j]=-1;
+    return at; };
+  const LAY=conds.map((_,ci)=>layout(ci));
+  const nq=nSh+nPer*conds.length;
+  const paramsOf=(q,ci)=>LAY[ci].map((i,j)=>i<0?FIXV[j]:Math.exp(q[i]));
+  const predAll=q=>{ const out=[];
+    conds.forEach((c,ci)=>{ const [s0,eta,k]=paramsOf(q,ci); c.u.forEach(u=>out.push(csf(u,s0,eta,k,C,ccs[ci]))); });
+    return out; };
+  const resid=q=>predAll(q).map((v,i)=>(!isFinite(v)||v<=0)?1e6:(logResid?Math.log10(v)-Math.log10(yAll[i]):v-yAll[i]));
+  const starts=[[init.s0,init.eta,init.k],[0.6,0.006,6.5],[0.5,0.03,3.0],[0.8,0.001,7.5]];
+  let best=null;
+  for(const st of starts){
+    const q0=new Array(nq).fill(0);
+    conds.forEach((_,ci)=>{ const at=LAY[ci]; at.forEach((i,j)=>{ if(i>=0) q0[i]=Math.log(st[j]); }); });
+    const out=lmN(resid,q0,600); if(!best||out.sse<best.sse) best=out;
+  }
+  const q=best.q;
+  
+  let relAll=new Array(nq).fill(NaN), COVQ=null;
+  const dof=yAll.length-nq;
+  if(dof>0){
+    const J=jacN(resid,q), n=J.length;
+    const A=Array.from({length:nq},()=>new Array(nq).fill(0));
+    for(let i=0;i<n;i++) for(let a=0;a<nq;a++) for(let b=0;b<nq;b++) A[a][b]+=J[i][a]*J[i][b];
+    const Ai=invN(A);
+    if(Ai){ const s2=best.sse/dof; relAll=Ai.map((r,i)=>Math.sqrt(Math.max(s2*r[i],0))); COVQ=Ai.map(r=>r.map(v=>v*s2)); }
+  }
+  const out=[];
+  conds.forEach((c,ci)=>{
+    const [s0,eta,k]=paramsOf(q,ci);
+    const pred=c.u.map(u=>csf(u,s0,eta,k,C,ccs[ci]));
+    const n=c.u.length, ybar=c.y.reduce((a,b)=>a+b,0)/n;
+    const ssr=c.y.reduce((a,y,i)=>a+Math.pow(pred[i]-y,2),0);
+    const sst=c.y.reduce((a,y)=>a+Math.pow(y-ybar,2),0);
+    out.push({L:c.L,s0:s0,eta:eta,k:k,R2:sst>0?1-ssr/sst:NaN,rmse:Math.sqrt(ssr/n),
+              relSE:LAY[ci].map(i=>i<0?NaN:relAll[i]),shared:isSh,fixed:isFx,d:ccs[ci].d,E:ccs[ci].E,
+              peak:(()=>{ const pk=findPeak(s0,eta,k,C,ccs[ci]);
+                pk.se=peakSE(qq=>{ const v=paramsOf(qq,ci); return {s0:v[0],eta:v[1],k:v[2]}; }, q, LAY[ci], COVQ, C, ccs[ci]);
+                return pk; })(),u:c.u,y:c.y,pred:pred,n:n});
+  });
+  out.nParams=nq; out.sse=best.sse;
+  return out;
+}
+
+function adjR2(R2,n,p){ return (n-p-1>0)? 1-(1-R2)*(n-1)/(n-p-1) : NaN; }
+function aicc(results,p){
+  let sse=0,n=0; results.forEach(r=>r.pred.forEach((v,i)=>{ sse+=Math.pow(v-r.y[i],2); n++; }));
+  if(n-p-1<=0||sse<=0) return NaN;
+  return n*Math.log(sse/n)+2*p+2*p*(p+1)/(n-p-1);
+}
+const METHODS={
+  p_sek:{per:['s0','eta','k'], shared:[],               label:'σ₀, η, k all per luminance'},
+  p_ek: {per:['eta','k'],      shared:['s0'],           label:'η, k per luminance · σ₀ common', },
+  p_sk: {per:['s0','k'],       shared:['eta'],          label:'σ₀, k per luminance · η common', },
+  p_se: {per:['s0','eta'],     shared:['k'],            label:'σ₀, η per luminance · k common', },
+  p_k:  {per:['k'],            shared:['s0','eta'],     label:'k per luminance · σ₀·η common'},
+  p_e:  {per:['eta'],          shared:['s0','k'],       label:'η per luminance · σ₀·k common',  },
+  p_s:  {per:['s0'],           shared:['eta','k'],      label:'σ₀ per luminance · η·k common'},
+  p_none:{per:[],              shared:['s0','eta','k'], label:'None — all common (global)'}
+};
+const PNAME={s0:'σ₀',eta:'η',k:'k'};
+function readFixed(){
+  const f={};
+  if(document.getElementById('fx_s0').checked){ const v=+document.getElementById('fx_s0v').value; if(v>0) f.s0=v; }
+  if(document.getElementById('fx_eta').checked){ const v=+document.getElementById('fx_etav').value/100; if(v>0) f.eta=v; }
+  return f;
+}
+function fitMethod(key, conds, C, init, logResid){
+  const M=METHODS[key], fixed=readFixed();
+  if(key==='p_sek' && !Object.keys(fixed).length){ const out=conds.map(c=>fitCondition(c.u,c.y,c.L,C,init,logResid)); out.nParams=3*conds.length; return out; }
+  return fitShared(conds, C, init, logResid, M.shared, fixed);
+}
+
+
+function pooledR2(results){
+  const y=[], p=[];
+  results.forEach(r=>r.y.forEach((v,i)=>{ y.push(v); p.push(r.pred[i]); }));
+  if(y.length<2) return NaN;
+  const ybar=y.reduce((a,b)=>a+b,0)/y.length;
+  const ssr=y.reduce((a,v,i)=>a+Math.pow(p[i]-v,2),0);
+  const sst=y.reduce((a,v)=>a+Math.pow(v-ybar,2),0);
+  return sst>0 ? 1-ssr/sst : NaN;
+}
+
+
+const DEMO = {                       
+  freqs:[1.5,3,6,12,18],
+  rows:[[120,[66.2,91.7,109.3,62.7,27.5]],
+        [100,[65.8,91.7,109.3,58.1,25.9]],
+        [ 80,[66.2,87.5,107.3,55.7,25.5]],
+        [ 40,[65.4,79.3, 85.0,43.0,16.6]],
+        [ 10,[59.5,68.8, 63.5,26.1, 8.9]]]
+};
+let rows = DEMO.rows.map(r=>({L:r[0], v:r[1].slice()}));
+
+
+function buildConds(minPts){
+  const F=getFreqs(), map=new Map();
+  rows.forEach(r=>{
+    if(!isFinite(r.L)||r.L<=0) return;
+    const Lr=Math.round(r.L*100)/100, nm=(r.name||'').trim(), key=nm+'|'+Lr;
+    if(!map.has(key)) map.set(key,{L:Lr,name:nm,u:[],y:[],reps:0,byF:new Map()});
+    const g=map.get(key); let any=false;
+    F.forEach((f,c)=>{ const v=r.v[c]; if(isFinite(v)&&v>0){ g.u.push(f); g.y.push(v); any=true;
+      if(!g.byF.has(f)) g.byF.set(f,[]); g.byF.get(f).push(v); } });
+    if(any) g.reps++;
+  });
+  const out=[];
+  map.forEach(g=>{
+    if(g.u.length<(minPts||1)) return;
+    g.means=[...g.byF.entries()].map(([f,vs])=>{ const n=vs.length, m=vs.reduce((a,b)=>a+b,0)/n;
+      const sd=n>1? Math.sqrt(vs.reduce((a,b)=>a+(b-m)*(b-m),0)/(n-1)) : NaN; return {f:f,mean:m,sd:sd,n:n}; })
+      .sort((a,b)=>a.f-b.f);
+    delete g.byF; out.push(g);
+  });
+  return out;
+}
+function attachGroupInfo(results, conds){   
+  results.forEach((r,i)=>{ const c=conds[i]; if(c){ r.reps=c.reps; r.means=c.means; r.name=c.name||''; } });
+}
+function esc(s){ return String(s).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch])); }
+function condTag(c){ return (c.name? c.name+' · ':'')+c.L+' cd/m²'; }
+
+function condName(r){
+  if(!r.name) return null;
+  return RESULTS.filter(x=>x.name===r.name).length>1 ? `${r.name} · ${r.L} cd/m²` : r.name;
+}
+function multiData(){ return new Set(RESULTS.map(r=>r.name||'')).size>1; }
+
+function clinicalPeak(r){
+  if(r.means&&r.means.length){ let b=r.means[0]; r.means.forEach(m=>{ if(m.mean>b.mean) b=m; }); return {f:b.f,S:b.mean}; }
+  let bi=0; for(let i=1;i<r.y.length;i++) if(r.y[i]>r.y[bi]) bi=i;
+  return {f:r.u[bi], S:r.y[bi]};
+}
+function updateGroupNote(){
+  const el=document.getElementById('groupNote'); if(!el) return;
+  const conds=buildConds(1), multi=conds.filter(c=>c.reps>1);
+  if(!multi.length){ el.textContent='There are no rows with the same dataset and luminance. Each row is fitted separately.'; return; }
+  el.innerHTML='<b>Grouped rows at the same luminance:</b> '+multi.map(c=>`${esc(condTag(c))} ${c.reps} rows → ${c.u.length} points`).join(' · ')
+    +' — all measured points at these luminances are fitted together.';
+}
+
+function getFreqs(){
+  return document.getElementById('freqs').value.split(/[,\s]+/)
+    .map(s=>parseFloat(s)).filter(v=>isFinite(v)&&v>0);
+}
+function renderTable(){
+  const F=getFreqs(), t=document.getElementById('dataTable');
+  let h='<thead><tr><th>Dataset name</th><th>Luminance L (cd/m²)</th>';
+  F.forEach(f=>h+=`<th>${f} cpd</th>`);
+  h+='<th></th></tr></thead><tbody>';
+  rows.forEach((r,i)=>{
+    h+=`<tr><td><input type="text" data-r="${i}" data-c="name" value="${esc(r.name||'')}" placeholder="(none)" style="width:170px"></td>`
+     +`<td><input type="number" step="0.1" data-r="${i}" data-c="L" value="${r.L===null||r.L===undefined?'':r.L}" style="width:110px"></td>`;
+    for(let c=0;c<F.length;c++){
+      const v = r.v[c]===undefined||r.v[c]===null ? '' : r.v[c];
+      h+=`<td><input type="number" step="0.1" data-r="${i}" data-c="${c}" value="${v}" style="width:88px"></td>`;
+    }
+    h+=`<td style="text-align:center"><button class="mini" data-del="${i}">Delete</button></td></tr>`;
+  });
+  t.innerHTML = h+'</tbody>';
+  t.querySelectorAll('input').forEach(inp=>{
+    inp.addEventListener('input',e=>{
+      const i=+e.target.dataset.r, c=e.target.dataset.c;
+      const val = e.target.value===''? null : parseFloat(e.target.value);
+      if(c==='name') rows[i].name=e.target.value.trim();
+      else if(c==='L') rows[i].L=val; else rows[i].v[+c]=val;
+      updateGroupNote();
+      const ps=document.getElementById('preset'); if(ps&&ps.value){ ps.value=''; document.getElementById('presetNote').innerHTML=''; }
+    });
+  });
+  updateGroupNote();
+  t.querySelectorAll('button[data-del]').forEach(b=>{
+    b.addEventListener('click',e=>{
+      if(rows.length<=1){ rows=[{L:null,v:[]}]; } else rows.splice(+e.target.dataset.del,1);
+      renderTable();
+    });
+  });
+}
+document.getElementById('addRow').onclick=()=>{ const last=rows[rows.length-1]; rows.push({name:last&&last.name||'',L:null,v:[]}); renderTable(); };
+document.getElementById('clearData').onclick=()=>{ rows=[{L:null,v:[]}]; LOADED_KEY=''; renderTable(); };
+document.getElementById('fillDemo').onclick=()=>{
+  document.getElementById('preset').value='lee2012'; applyPreset('lee2012');
+};
+document.getElementById('freqs').addEventListener('input', renderTable);
+
+const PRESETS={
+  lee2012:{freqs:[1.5,3,6,12,18], rows:[[120,[66.2,91.7,109.3,62.7,27.5]],[100,[65.8,91.7,109.3,58.1,25.9]],[80,[66.2,87.5,107.3,55.7,25.5]],[40,[65.4,79.3,85.0,43.0,16.6]],[10,[59.5,68.8,63.5,26.1,8.9]]], binoc:true,
+    cite:'Lee EJ, et al. Changes of contrast sensitivity with decreasing luminance in photopic conditions. J Korean Ophthalmic Opt Soc 2012;17(4):411–417, Table 2.',
+    cond:'Vistech FACT, 120·100·80·40·10 cd/m², binocular, N = 63 (23.0 ± 2.6 years). Values are arithmetic means of linear contrast sensitivity.'},
+  bambo2016e:{freqs:[3,6,12,18], rows:[[85,[50.1, 74.1, 28.2, 10.5]]], binoc:false, x0:0.895, shape:'circle',
+    cite:'Bambo MP, et al. Evaluation of contrast sensitivity, chromatic vision, and reading ability in patients with primary open angle glaucoma. J Ophthalmol 2016;2016:7074016, Table 3. DOI 10.1155/2016/7074016.',
+    cond:'CSV-1000E, target luminance 85 cd/m² (CSV-1000 automatic calibration value; the 120 cd/m² in the original article is the room illumination during testing), test distance 2.5 m (as stated in the original article), monocular, early visual field defect group N = 94 (65.1 ± 9.4 years), no control group. log CS values of the original article (1.70·1.87·1.45·1.02) converted by 10^x. X₀ = 0.895° (circular field): obtained from the CSV-1000 patch diameter of 1.5 in and the recommended distance of 8 ft (Kelly et al. 2012).'},
+  bambo2016m:{freqs:[3,6,12,18], rows:[[85,[32.4, 47.9, 17.4, 5.4]]], binoc:false, x0:0.895, shape:'circle',
+    cite:'Bambo MP, et al. J Ophthalmol 2016;2016:7074016, Table 3 (moderate defect).',
+    cond:'CSV-1000E, target luminance 85 cd/m² (the 120 cd/m² in the original article is the room illumination), test distance 2.5 m (as stated in the original article), monocular, moderate visual field defect group N = 27 (66.4 ± 10.0 years). log CS values of the original article (1.51·1.68·1.24·0.73) converted by 10^x. X₀ = 0.895° (circular field): obtained from the CSV-1000 patch diameter of 1.5 in and the recommended distance of 8 ft (Kelly et al. 2012).'},
+  savini2019pre:{freqs:[1.5,3,6,12,18], rows:[[125,[75.9, 83.2, 26.9, 6.2, 4.4]]], binoc:false, x0:3.9, shape:'circle',
+    cite:'Savini G, Calossi A, Schiano-Lomoriello D, Barboni P. Precision and normative values of a new computerized chart for contrast sensitivity testing. Sci Rep 2019;9:16537, Table 3. DOI 10.1038/s41598-019-52987-9.',
+    cond:'CSO Vision Chart sine-wave gratings, background 125 cd/m², 4 m, monocular, cataract N = 15 (78.9 ± 5.4 years), before surgery. log CS values of the original article (1.88·1.92·1.43·0.79·0.64) converted by 10^x. Methods of the original article: the gratings are displayed on a circular plate of 5.4° × 4.3°, with a central area of full contrast of 3.9°. Accordingly, X₀ = 3.9° with a circular field.'},
+  savini2019post:{freqs:[1.5,3,6,12,18], rows:[[125,[114.8, 138.0, 114.8, 43.7, 20.9]]], binoc:false, x0:3.9, shape:'circle',
+    cite:'Savini G, et al. Sci Rep 2019;9:16537, Table 3 (postoperative).',
+    cond:'Same patients 1 month after surgery. log CS values of the original article (2.06·2.14·2.06·1.64·1.32) converted by 10^x. X₀ = 3.9°, circular field (same as before surgery).'},
+  bang18b:{freqs:[3, 6, 12, 18], rows:[[85, [27.32, 36.68, 15.2, 5.65]]], binoc:false, x0:0.895, shape:'circle',
+    cite:"Bang SK, Kim ES, Kim JW, Shin JP, Lee JE, Yu HG, Huh K, Yu SY. Long-term results of taking anti-oxidant nutritional supplement in intermediate age-related macular degeneration. J Korean Ophthalmol Soc 2018;59(12):1152–1159. DOI 10.3341/jkos.2018.59.12.1152, Table 2.",
+    cond:"CSV-1000 (VectorVision), monocular, best corrected, intermediate age-related macular degeneration, 79 eyes of 55 patients (72.46 ± 7.16 years), baseline of antioxidant supplementation. Values are arithmetic means of linear contrast sensitivity. <b>The luminance is not given in the original article, so the standard CSV-1000 target luminance of 85 cd/m² is assumed.</b> The test distance is not given in the original article. X₀ = 0.895° (circular field): obtained from the CSV-1000 patch diameter of 1.5 in and the recommended distance of 8 ft (Kelly et al. 2012). Both eyes of the same patient are included in some cases (79 eyes / 55 patients). 18 cpd is near the lower limit of the chart. No control group."},
+  liu2018erm:{freqs:[1.5,3,6,12,18], rows:[[85,[31.55,33.52,28.73,4.61,0.86]]], binoc:false, x0:1.7, shape:'circle',
+    cite:'Liu L, Wang Y, Liu J, Liu W. Retinal-image quality and contrast sensitivity function in eyes with epiretinal membrane: a cross-sectional observational clinical study. BMC Ophthalmol 2018;18:290, Table 1. DOI 10.1186/s12886-018-0957-1.',
+    cond:'Optec 6500 FACT, 85 cd/m², 2.5 m, monocular, natural pupil, idiopathic epiretinal membrane N = 44 (63.7 ± 8.4 years). Values are arithmetic means of linear contrast sensitivity (12 and 18 cpd are near the lower measurement limit). X₀ = 1.7° (circular field): the target size is not given in the original article, so the grating patch size of 1.7° given in the F.A.C.T. appendix of the manufacturer (Stereo Optical) is used.'},
+  liu2018fellow:{freqs:[1.5,3,6,12,18], rows:[[85,[50.45,64.23,65.41,28.16,9.39]]], binoc:false, x0:1.7, shape:'circle',
+    cite:'Liu L, et al. BMC Ophthalmol 2018;18:290, Table 1 (fellow eyes).',
+    cond:'Fellow eyes of the same patients N = 44. Optec 6500 FACT, 85 cd/m², 2.5 m, monocular. X₀ = 1.7° (circular field): the target size is not given in the original article, so the grating patch size of 1.7° given in the F.A.C.T. appendix of the manufacturer (Stereo Optical) is used.'},
+  wang2017ma:{freqs:[1.5,3,6,12,18], rows:[[85,[47.49,88.82,77.66,38.13,9.04]]], binoc:false, x0:1.7, shape:'circle',
+    cite:'Wang G, Zhao C, Ding Q, Wang P. An assessment of the contrast sensitivity in patients with ametropic and anisometropic amblyopia in achieving the corrected visual acuity of 1.0. Sci Rep 2017;7:42043, Table 1. DOI 10.1038/srep42043.',
+    cond:'Optec 6500 FACT, 85 cd/m² (photopic), equivalent to 6 m, monocular, children with ametropic amblyopia N = 34 (8.5 ± 1.9 years, after reaching a corrected visual acuity of 1.0). Values are arithmetic means of linear contrast sensitivity. The original article also measured at 3 cd/m² (stated as scotopic in the original article), but these values are not included because this luminance is mesopic. X₀ = 1.7° (circular field): the target size is not given in the original article, so the grating patch size of 1.7° given in the F.A.C.T. appendix of the manufacturer (Stereo Optical) is used.'},
+  wang2017nc:{freqs:[1.5,3,6,12,18], rows:[[85,[45.91,97.91,78.02,40.14,14.66]]], binoc:false, x0:1.7, shape:'circle',
+    cite:'Wang G, et al. Sci Rep 2017;7:42043, Table 1 (normal controls).',
+    cond:'Normal control children N = 22 (8.2 ± 1.5 years). Optec 6500 FACT, 85 cd/m², monocular. X₀ = 1.7° (circular field): the target size is not given in the original article, so the grating patch size of 1.7° given in the F.A.C.T. appendix of the manufacturer (Stereo Optical) is used.'},
+};
+let presetSetX0=false;
+function applyPreset(key){
+  const P=PRESETS[key], note=document.getElementById('presetNote');
+  if(!P){ note.innerHTML=''; return; }
+  document.getElementById('freqs').value=P.freqs.join(', ');
+  rows=P.rows.map(r=>({L:r[0], v:r[1].slice()}));
+  LOADED_KEY=key; setDevice(deviceOf(key));
+  document.getElementById('c_binoc').value=P.binoc?'1':'0';
+  const fourPt=P.freqs.length<=4; document.getElementById('fx_eta').checked=fourPt;
+  let x0msg='';
+  if(P.x0){            
+    document.querySelector('input[name=x0mode][value=direct]').checked=true;
+    document.getElementById('c_shape').value=P.shape||'circle';
+    document.getElementById('c_X0').value=String(P.x0);
+    if(P.y0) document.getElementById('c_Y0').value=String(P.y0);
+    syncX0(); presetSetX0=true;
+    x0msg='<br><b>X₀</b> set to '+P.x0+'° ('+((P.shape||'circle')==='circle'?'circular':'rectangular')+' field) according to the target size given in the conditions above.';
+  } else {
+    if(presetSetX0){   
+      ['c_h','c_v','c_D','c_X0','c_Y0','c_shape'].forEach(id=>document.getElementById(id).value=DEFAULT_CONST[id]);
+      document.querySelector('input[name=x0mode][value=calc]').checked=true;
+      syncX0(); presetSetX0=false;
+    }
+    x0msg='<br><b>X₀</b> the current value of '+document.getElementById('c_X0').value+'° is used (default: 1.72°, Lee et al. 2012).';
+  }
+  renderTable();
+  note.innerHTML='<b>Source</b> '+P.cite+'<br><b>Conditions</b> '+P.cond+x0msg+(fourPt?'<br><b>Note</b> Because these are 4-point data (CSV-1000), fixing η (Barten representative value 3 %) in section 4 has been switched on automatically. The rise from 3 to 6 cpd on this chart is steeper than in FACT data, so the fit of the Barten model (R²) is lower than for FACT data.':'')
+    +'<br><span style="color:var(--warn)">The back-transformed mean log CS is a geometric mean and differs from the arithmetic mean of contrast sensitivity. State this when citing.</span>';
+  if(typeof clearScopeMarks==='function') clearScopeMarks();
+  document.getElementById('status').textContent='Example data loaded: '+document.getElementById('preset').selectedOptions[0].textContent;
+}
+document.getElementById('preset').addEventListener('change',e=>applyPreset(e.target.value));
+
+
+const DEVICE_BAND={
+  fact:{name:'FACT', f:'1.5, 3, 6, 12, 18', hi:'90, 129, 142, 95, 52', lo:'33, 49, 55, 17, 6'},
+  csv:{name:'CSV-1000', f:'3, 6, 12, 18', hi:'50.70, 86.70, 52.00, 16.33', lo:'24.83, 38.19, 18.37, 4.10'},
+  none:null};
+let LOADED_KEY='lee2012';
+function presetText(key){ const o=document.querySelector(`#preset option[value="${key}"]`); return o? o.textContent : ''; }
+function presetShort(key){ return presetText(key).split(' — ')[0].trim() || key; }
+function deviceOf(key){
+  const t=presetText(key)+' '+((PRESETS[key]&&PRESETS[key].cond)||'');
+  if(/CSV-1000|CST-1000/.test(t)) return 'csv';
+  if(/FACT|F\.A\.C\.T|Optec|OPTEC|FVA/.test(t)) return 'fact';
+  return 'none';
+}
+function setDevice(dev){
+  const B=DEVICE_BAND[dev], g=id=>document.getElementById(id);
+  g('device').value=dev;
+  if(B){ g('bandF').value=B.f; g('bandHi').value=B.hi; g('bandLo').value=B.lo; g('bandShow').value='1'; g('bandLbl').textContent='Normal range — '+B.name; }
+  else { g('bandShow').value='0'; g('bandLbl').textContent='Normal range — none'; }
+}
+document.getElementById('device').addEventListener('change',e=>{ setDevice(e.target.value); if(RESULTS.length) drawAll(); });
+
+
+(function(){
+  const sel=document.getElementById('presetAdd');
+  sel.innerHTML=document.getElementById('preset').innerHTML;
+  sel.options[0].textContent='— Select a dataset to add —'; sel.value='';
+})();
+document.getElementById('addPreset').onclick=()=>{
+  const key=document.getElementById('presetAdd').value, P=PRESETS[key], note=document.getElementById('presetNote');
+  if(!P){ document.getElementById('status').textContent='Select a dataset to add.'; return; }
+  const F0=getFreqs();
+  const hasData=rows.some(r=>isFinite(r.L)&&r.L>0&&r.v.some(v=>isFinite(v)&&v>0));
+  if(!hasData) rows=[];
+  else if(rows.every(r=>!r.name)){ const nm0=LOADED_KEY&&PRESETS[LOADED_KEY]? presetShort(LOADED_KEY) : 'Dataset 1'; rows.forEach(r=>r.name=nm0); }
+  const F=[...new Set([...F0,...P.freqs])].sort((a,b)=>a-b);
+  rows.forEach(r=>{ r.v=F.map(f=>{ const j=F0.indexOf(f); return j>=0&&r.v[j]!==undefined? r.v[j] : null; }); });
+  let nm=presetShort(key), n=2; const base=nm;
+  while(rows.some(r=>r.name===nm)) nm=base+' ('+(n++)+')';
+  P.rows.forEach(rw=>rows.push({name:nm, L:rw[0], v:F.map(f=>{ const j=P.freqs.indexOf(f); return j>=0? rw[1][j] : null; })}));
+  document.getElementById('freqs').value=F.join(', ');
+  const diffs=[];
+  if((document.getElementById('c_binoc').value==='1')!==!!P.binoc) diffs.push('binocular/monocular');
+  if(P.x0 && Math.abs(+document.getElementById('c_X0').value-P.x0)>1e-9) diffs.push('X₀('+P.x0+'°)');
+  if((P.freqs.length<=4)!==document.getElementById('fx_eta').checked) diffs.push('fixed η');
+  if(!hasData){ setDevice(deviceOf(key)); }
+  const dv=deviceOf(key), dNow=document.getElementById('device').value;
+  let msg='<br><b>Added dataset</b> '+esc(nm)+' — '+P.cite;
+  if(diffs.length) msg+='<br><span style="color:var(--warn)">The '+diffs.join(', ')+' setting of the added dataset differs from the current setting. The current settings (fixed constants in section 2, fixed η in section 4) are applied to all datasets in the fit.</span>';
+  if(dv!==dNow) msg+='<br><span style="color:var(--warn)">The test device of the added dataset differs from that of the data loaded first. The normal range shading follows the currently selected test device ('+(DEVICE_BAND[dNow]?DEVICE_BAND[dNow].name:'none')+').</span>';
+  note.innerHTML=(hasData? note.innerHTML : '')+msg;
+  renderTable();
+  if(typeof clearScopeMarks==='function') clearScopeMarks();
+  document.getElementById('presetAdd').value='';
+  document.getElementById('status').textContent='Dataset added to the table: '+nm+'. Press [Run fit].';
+};
+
+
+
+function syncX0(){
+  const mode=document.querySelector('input[name=x0mode]:checked').value;
+  const shape=document.getElementById('c_shape').value, rect=(shape==='rect');
+  document.querySelectorAll('.rectOnly').forEach(e=>e.style.display=rect?'':'none');
+  const h=+document.getElementById('c_h').value, v=+document.getElementById('c_v').value, D=+document.getElementById('c_D').value;
+  const el=document.getElementById('c_X0'), elY=document.getElementById('c_Y0');
+  const note=document.getElementById('x0note');
+  const ang=x=>2*Math.atan(x/(2*D))*180/Math.PI;
+  if(mode==='calc'){
+    el.readOnly=true; elY.readOnly=true;
+    if(h>0&&D>0){
+      const raw=ang(h); el.value=raw.toFixed(2);
+      let t=`Calculated X₀ = 2·arctan(${h}/(2×${D})) = <b>${raw.toFixed(5)}°</b> → rounded <b>${raw.toFixed(2)}°</b>`;
+      if(rect&&v>0){ const ry=ang(v); elY.value=ry.toFixed(2); t+=` · Y₀ = 2·arctan(${v}/(2×${D})) = <b>${ry.toFixed(5)}°</b> → <b>${ry.toFixed(2)}°</b>`; }
+      note.innerHTML=t+(rect?' · X₀² is replaced by X₀·Y₀ in the equation (Barten, p. 28).':'');
+    } else note.textContent='';
+  } else {
+    el.readOnly=false; elY.readOnly=false;
+    if(h>0&&D>0){
+      const raw=ang(h);
+      note.innerHTML=`Direct entry. The value calculated from width ${h} cm and test distance ${D} cm is <b>${raw.toFixed(5)}°</b> (rounded ${raw.toFixed(2)}°)`
+        +(rect&&v>0?`, and from height ${v} cm, <b>${ang(v).toFixed(5)}°</b> (rounded ${ang(v).toFixed(2)}°)`:'')+'.';
+    } else note.textContent='';
+  }
+}
+document.querySelectorAll('input[name=x0mode]').forEach(r=>r.addEventListener('change',syncX0));
+['c_h','c_v','c_D'].forEach(id=>document.getElementById(id).addEventListener('input',syncX0));
+document.getElementById('c_shape').addEventListener('change',syncX0);
+
+const DEFAULT_CONST = {c_h:'9', c_v:'9', c_D:'300', c_X0:'1.72', c_Y0:'1.72', c_T:'0.1', c_Xmax:'12',
+  c_Nmax:'15', c_Phi0:'3e-8', c_Cab:'0.08', c_u0:'7', c_p:'1.247e6', c_binoc:'1',
+  c_shape:'circle'};
+document.getElementById('resetConst').onclick=()=>{
+  for(const id in DEFAULT_CONST) document.getElementById(id).value = DEFAULT_CONST[id];
+  document.querySelector('input[name=x0mode][value=calc]').checked = true;
+  syncX0();
+  document.getElementById('status').textContent='Fixed constants restored to defaults.';
+};
+
+function readConstants(){
+  const g=id=>parseFloat(document.getElementById(id).value);
+  const X0=g('c_X0'), Y0=g('c_Y0'), shape=document.getElementById('c_shape').value;
+  return {
+    X0:X0, Y0:Y0, shape:shape,
+    Xsq: shape==='circle'? Math.PI/4*X0*X0 : (shape==='rect'? X0*Y0 : X0*X0),
+    T:g('c_T'), Xmax:g('c_Xmax'), Nmax:g('c_Nmax'),
+    Phi0:parseFloat(document.getElementById('c_Phi0').value),
+    Cab:g('c_Cab'), u0:g('c_u0'),
+    p:parseFloat(document.getElementById('c_p').value),
+    binoc: document.getElementById('c_binoc').value==='1'
+  };
+}
+
+
+const SYMBOLS=['triangle','square','star','diamond','circle','triangleDown','plusbox'];
+const COLORS =['#2f5d8a','#8a4b2f','#3f7050','#6a4a86','#8a7020','#356e76','#8a3f5a'];
+const SVGNS='http://www.w3.org/2000/svg';
+function el(n,a){const e=document.createElementNS(SVGNS,n);for(const k in a)e.setAttribute(k,a[k]);return e;}
+
+function symbolNode(kind,x,y,s,stroke,fill){
+  const h=s/2, a={fill:fill||'none',stroke:stroke,'stroke-width':1.4,'stroke-linejoin':'round'};
+  switch(kind){
+    case 'circle':   return el('circle',Object.assign({cx:x,cy:y,r:h},a));
+    case 'square':   return el('rect',Object.assign({x:x-h,y:y-h,width:s,height:s},a));
+    case 'diamond':  return el('polygon',Object.assign({points:`${x},${y-h} ${x+h},${y} ${x},${y+h} ${x-h},${y}`},a));
+    case 'triangle': return el('polygon',Object.assign({points:`${x},${y-h*1.1} ${x+h},${y+h*0.75} ${x-h},${y+h*0.75}`},a));
+    case 'triangleDown': return el('polygon',Object.assign({points:`${x},${y+h*1.1} ${x+h},${y-h*0.75} ${x-h},${y-h*0.75}`},a));
+    case 'plusbox':  {const g=el('g',{});g.appendChild(el('rect',Object.assign({x:x-h,y:y-h,width:s,height:s},a)));
+                      g.appendChild(el('line',{x1:x-h,y1:y,x2:x+h,y2:y,stroke:stroke,'stroke-width':1.1}));
+                      return g;}
+    case 'star':{
+      let pts=[];
+      for(let i=0;i<10;i++){
+        const r = i%2===0 ? h*1.15 : h*0.48;
+        const t = -Math.PI/2 + i*Math.PI/5;
+        pts.push(`${(x+r*Math.cos(t)).toFixed(2)},${(y+r*Math.sin(t)).toFixed(2)}`);
+      }
+      return el('polygon',Object.assign({points:pts.join(' ')},a));
+    }
+  }
+}
+function fmtTick(v){
+  if(v>=1) return String(+v.toPrecision(3));
+  return String(+v.toPrecision(2));
+}
+function drawPlot(svg, series, opt){
+  while(svg.firstChild) svg.removeChild(svg.firstChild);
+  const W=+svg.viewBox.baseVal.width, H=+svg.viewBox.baseVal.height;
+  const fs = (opt.fs||12) * (opt.small?0.88:1);
+  const SS=(opt.sym||9)*(opt.small?0.85:1);
+  const ylines=splitLabel(opt.ylabel);
+  const m={l:Math.round(28+fs*2.7+(ylines.length>1?fs*1.15:0)), r:opt.small?14:18,
+           t:opt.small?12:14, b:Math.round(20+fs*2.4)};
+  const pw=W-m.l-m.r, ph=H-m.t-m.b;
+  const xlog=(opt.xscale||'log')==='log';
+  const lx0=xlog?Math.log10(opt.xmin):opt.xmin, lx1=xlog?Math.log10(opt.xmax):opt.xmax;
+  const ly0=Math.log10(opt.ymin), ly1=Math.log10(opt.ymax);
+  const X=u=>m.l+((xlog?Math.log10(u):u)-lx0)/(lx1-lx0)*pw;
+  const Y=s=>m.t+ph-(Math.log10(s)-ly0)/(ly1-ly0)*ph;
+
+  
+  if(opt.band && opt.band.u.length>1){
+    const B=opt.band, cy=v=>Math.min(Math.max(v,opt.ymin),opt.ymax);
+    let d='';
+    B.u.forEach((u,i)=>{ d += (i===0?'M':'L')+X(u).toFixed(1)+' '+Y(cy(B.hi[i])).toFixed(1); });
+    for(let i=B.u.length-1;i>=0;i--) d += 'L'+X(B.u[i]).toFixed(1)+' '+Y(cy(B.lo[i])).toFixed(1);
+    svg.appendChild(el('path',{d:d+'Z',fill:'#e6e6e6',stroke:'none'}));
+  }
+  const gGrid=el('g',{}); svg.appendChild(gGrid);
+  const ticks=(a,b)=>{const out=[];
+    for(let d=Math.floor(a); d<=Math.ceil(b); d++)
+      for(const mlt of [1,2,3,4,5,6,7,8,9]){
+        const v=mlt*Math.pow(10,d);
+        if(Math.log10(v)>=a-1e-9 && Math.log10(v)<=b+1e-9) out.push({v:v,major:mlt===1});
+      }
+    return out;};
+  
+  const XL=[0.5,1,1.5,3,6,12,18,30,50], isXL=v=>XL.some(q=>Math.abs(v-q)<1e-6);
+  const inX=v=>Math.log10(v)>=lx0-1e-9&&Math.log10(v)<=lx1+1e-9;
+  const xTicks = xlog ? ticks(lx0,lx1).filter(t=>!isXL(t.v)).map(t=>({v:t.v,major:false}))
+                          .concat(XL.filter(inX).map(v=>({v:v,major:true})))
+                      : niceTicks(opt.xmin,opt.xmax,6).map(v=>({v:v,major:true}));
+  xTicks.forEach(t=>{
+    const x=X(t.v);
+    gGrid.appendChild(el('line',{x1:x,y1:m.t,x2:x,y2:m.t+ph,stroke:t.major?'#e2e5e9':'#f1f3f5','stroke-width':1}));
+    gGrid.appendChild(el('line',{x1:x,y1:m.t+ph,x2:x,y2:m.t+ph+(t.major?6:3),stroke:'#5b626b','stroke-width':1}));
+    if(!xlog || t.major){
+      const lab=el('text',{x:x,y:m.t+ph+fs+7,'text-anchor':'middle','font-size':fs,fill:'#4a5058'});
+      lab.textContent=fmtTick(t.v); gGrid.appendChild(lab);
+    }
+  });
+  ticks(ly0,ly1).forEach(t=>{
+    const y=Y(t.v);
+    gGrid.appendChild(el('line',{x1:m.l,y1:y,x2:m.l+pw,y2:y,stroke:t.major?'#e2e5e9':'#f1f3f5','stroke-width':1}));
+    gGrid.appendChild(el('line',{x1:m.l-(t.major?6:3),y1:y,x2:m.l,y2:y,stroke:'#5b626b','stroke-width':1}));
+    if(t.major){
+      const lab=el('text',{x:m.l-9,y:y+fs*0.35,'text-anchor':'end','font-size':fs,fill:'#4a5058'});
+      lab.textContent=fmtTick(t.v); gGrid.appendChild(lab);
+    }
+  });
+  svg.appendChild(el('rect',{x:m.l,y:m.t,width:pw,height:ph,fill:'none',stroke:'#5b626b','stroke-width':1.2}));
+
+  const xt=el('text',{x:m.l+pw/2,y:H-Math.max(5,fs*0.45),'text-anchor':'middle',
+    'font-size':fitTextSize(opt.xlabel,fs+1,pw*0.98),fill:'#16181d'});
+  xt.textContent=opt.xlabel; svg.appendChild(xt);
+  const ytx=Math.round(fs*1.15), ycy=m.t+ph/2;
+  const ylongest=ylines.reduce((a,b)=>a.length>b.length?a:b,'');
+  const yfs=fitTextSize(ylongest,fs+1,ph*0.98);
+  const yt=el('text',{x:ytx,y:ycy,'text-anchor':'middle','font-size':yfs,fill:'#16181d',
+    transform:`rotate(-90 ${ytx} ${ycy})`});
+  ylines.forEach((ln,i)=>{
+    const ts=el('tspan',{x:ytx,dy:(i===0?0:yfs*1.12).toFixed(2)});
+    ts.textContent=ln; yt.appendChild(ts);
+  });
+  svg.appendChild(yt);
+
+  
+  const OBS=[], HITS=[];
+  series.forEach(s=>{
+    if(s.ghost) return;
+    (s.pts||[]).forEach(p=>{ if(p.y>=opt.ymin&&p.y<=opt.ymax) OBS.push({x:X(p.x),y:Y(p.y),r:SS*0.62+2,w:10}); });
+    if(s.curve) for(let j=0;j<=80;j++){
+      const tt=lx0+(lx1-lx0)*j/80, u=xlog?Math.pow(10,tt):tt, v=s.curve(u);
+      if(isFinite(v)&&v>=opt.ymin&&v<=opt.ymax) OBS.push({x:X(u),y:Y(v),r:1.5,w:1});
+    }
+    if(s.peak) OBS.push({x:X(s.peak.f),y:Y(s.peak.S),r:SS*0.5+2,w:10});
+  });
+  function placeLabel(px,py,w,h){
+    const g=SS*0.7, C=[[px+g,py-g],[px-g-w,py-g],[px-w/2,py-g-3],[px+g,py+g+h],[px-g-w,py+g+h],[px-w/2,py+g+h+3],
+                       [px+g*2.2,py-g*2.2],[px-g*2.2-w,py-g*2.2],[px+g*2.2,py+g*2.2+h],[px-g*2.2-w,py+g*2.2+h],
+                       [px-w/2,py-g*3.2-3],[px-w/2,py-g*4.5-3]];
+    let best=null;
+    C.forEach((c,ci)=>{
+      const x0=c[0], y0=c[1]-h*0.82, x1=x0+w, y1=y0+h;
+      let sc=ci*0.01;
+      if(x0<m.l+2||x1>m.l+pw-2||y0<m.t+2||y1>m.t+ph-2) sc+=50;
+      OBS.forEach(o=>{ const dx=Math.max(x0-o.x,0,o.x-x1), dy=Math.max(y0-o.y,0,o.y-y1);
+        if(dx*dx+dy*dy<o.r*o.r) sc+=o.w; });
+      if(!best||sc<best.sc) best={x:c[0],y:c[1],sc:sc};
+    });
+    return best;
+  }
+
+  series.forEach((s,i)=>{
+    if(s.ghost){                                   
+      let dg='';
+      const N=300;
+      for(let j=0;j<=N;j++){
+        const tt=lx0+(lx1-lx0)*j/N;
+        const u=xlog?Math.pow(10,tt):tt, v=s.curve(u);
+        if(!isFinite(v)||v<=0) continue;
+        dg += (dg===''?'M':'L')+X(u).toFixed(1)+' '+Y(Math.min(Math.max(v,opt.ymin),opt.ymax)).toFixed(1);
+      }
+      svg.appendChild(el('path',{d:dg,fill:'none',stroke:'#c3c8cf','stroke-width':1,
+        'stroke-dasharray':'3 3'}));
+      return;
+    }
+    const si = (s.symIdx===undefined? i : s.symIdx);
+    const col = s.color || (opt.bw ? '#16181d' : COLORS[si%COLORS.length]);
+    const sym = SYMBOLS[si%SYMBOLS.length];
+    
+    let dstr='', penUp=false, lastOut=null;
+    const N=400;
+    if(s.curve) for(let j=0;j<=N;j++){
+      const tt=lx0+(lx1-lx0)*j/N;
+      const u=xlog?Math.pow(10,tt):tt, v=s.curve(u);
+      if(!isFinite(v)||v<=0) continue;
+      
+      const x=X(u), y=Y(Math.min(Math.max(v,opt.ymin),opt.ymax)), inR=(v>=opt.ymin&&v<=opt.ymax);
+      if(inR){
+        if(dstr===''||penUp) dstr += (lastOut? 'M'+lastOut+' L' : 'M');
+        else dstr += 'L';
+        dstr += x.toFixed(1)+' '+y.toFixed(1); penUp=false; lastOut=null;
+      } else {
+        if(!penUp && dstr!=='') dstr += 'L'+x.toFixed(1)+' '+y.toFixed(1);
+        penUp=true; lastOut=x.toFixed(1)+' '+y.toFixed(1);
+      }
+    }
+    if(dstr) svg.appendChild(el('path',{d:dstr,fill:'none',stroke:col,'stroke-width':opt.bw?1.4:2,
+      'stroke-dasharray': s.dashArr!==undefined ? s.dashArr : s.dash ? '6 3'
+        : (opt.bw && series.length>1 ? ['','4 3','1.5 2.5','7 3 1.5 3','9 4',''][i%6] : '')}));
+    
+    if(s.ptsSmall) s.ptsSmall.forEach(p=>{
+      if(p.y<opt.ymin||p.y>opt.ymax) return;
+      const n=symbolNode(sym, X(p.x), Y(p.y), SS*0.55, col, '#fff'); n.setAttribute('opacity','0.55');
+      svg.appendChild(n);
+    });
+    
+    s.pts.forEach(p=>{
+      if(p.y<opt.ymin||p.y>opt.ymax) return;
+      const n=symbolNode(sym, X(p.x), Y(p.y), SS, col, '#fff');
+      svg.appendChild(n);
+    });
+    
+    if(s.peak && s.peak.S>=opt.ymin && s.peak.S<=opt.ymax && s.peak.f>=opt.xmin && s.peak.f<=opt.xmax){
+      const px=X(s.peak.f), py=Y(s.peak.S);
+      svg.appendChild(el('circle',{cx:px,cy:py,r:SS*0.46,fill:col,stroke:'#fff','stroke-width':1.6}));
+      HITS.push(el('circle',{cx:px,cy:py,r:Math.max(SS*1.1,10),fill:'#000','fill-opacity':0,class:'pkhit',
+        'data-tip':[(s.tip||s.label||''),s.peak.f.toFixed(2),s.peak.S.toFixed(1),col].join('|')}));
+      if(opt.peakLabel){
+        const txt=`(${s.peak.f.toFixed(2)}, ${s.peak.S.toFixed(1)})`, w=txt.length*fs*0.62, h=fs;
+        const b=placeLabel(px,py,w,h);
+        const tx=el('text',{x:b.x.toFixed(1),y:b.y.toFixed(1),'font-size':fs,fill:'#16181d',
+          stroke:'#fff','stroke-width':Math.max(3,fs*0.22),'stroke-linejoin':'round','paint-order':'stroke'});
+        tx.textContent=txt;
+        svg.appendChild(tx);
+      }
+    }
+  });
+
+  
+  const lpos=opt.legendPos||'tl';
+  if(opt.legend && series.length && lpos!=='none'){
+    const items = opt.legendItems
+      || series.map((s,i)=>({label:s.label, symIdx:(s.symIdx===undefined? i : s.symIdx)}));
+    const longest=items.reduce((a,g)=>g.label.length>a.length?g.label:a,'');
+    const lfs=fitTextSize(longest, fs, pw*0.62);
+    const sw=Math.max(SS, lfs*0.7);
+    const lh=Math.max(lfs*1.4, SS*1.2);
+    const maxLen=longest.length;
+    const bw2=sw*1.85+maxLen*lfs*0.62+lfs*0.5, bh=items.length*lh+lfs*0.9;
+    const lx = lpos[1]==='r' ? m.l+pw-bw2-4 : m.l+10;
+    const ly = lpos[0]==='t' ? m.t+6+lfs : m.t+ph-6-bh+lfs;
+    svg.appendChild(el('rect',{x:lx-6,y:ly-lfs,width:bw2,height:bh,fill:'#ffffff',
+      'fill-opacity':0.92,stroke:'#d8dbe0','stroke-width':1,rx:4}));
+    items.forEach((g,i)=>{
+      const si=(g.symIdx===undefined? i : g.symIdx);
+      const col=g.color||(opt.bw?'#16181d':COLORS[si%COLORS.length]);
+      const cy=ly+i*lh-lfs*0.33;
+      if(g.lineDash!==undefined){                  
+        svg.appendChild(el('line',{x1:lx-2,y1:cy,x2:lx+sw*1.5+2,y2:cy,stroke:col,'stroke-width':1.8,'stroke-dasharray':g.lineDash}));
+        svg.appendChild(symbolNode(SYMBOLS[si%SYMBOLS.length], lx+sw*0.75, cy, SS, col, '#fff'));
+      } else if(g.line){                                  
+        svg.appendChild(el('line',{x1:lx,y1:cy,x2:lx+sw*1.5,y2:cy,stroke:col,
+          'stroke-width':1.8,'stroke-dasharray': g.line==='dashed'?'5.5 3':''}));
+      } else {                                     
+        svg.appendChild(symbolNode(SYMBOLS[si%SYMBOLS.length], lx+sw*0.75, cy, SS, col, '#fff'));
+      }
+      const t=el('text',{x:lx+sw*1.85,y:ly+i*lh,'font-size':lfs,fill:'#16181d'});
+      t.textContent=g.label; svg.appendChild(t);
+    });
+  }
+  HITS.forEach(h=>svg.appendChild(h));             
+}
+
+
+function currentBand(){
+  if(document.getElementById('bandShow').value!=='1') return null;
+  const num=id=>document.getElementById(id).value.split(/[,\s]+/)
+                  .map(v=>parseFloat(v)).filter(v=>isFinite(v));
+  const F=num('bandF'), hi=num('bandHi'), lo=num('bandLo');
+  const n=Math.min(F.length, hi.length, lo.length);
+  if(n<2) return null;
+  return {u:F.slice(0,n), hi:hi.slice(0,n), lo:lo.slice(0,n)};
+}
+
+
+function curFontSize(){
+  const v=+document.getElementById('fsize').value;
+  return (isFinite(v) && v>=5 && v<=40) ? v : 12;
+}
+function curSymSize(){
+  const v=+document.getElementById('symsize').value;
+  return (isFinite(v) && v>=2 && v<=40) ? v : 9;
+}
+
+function splitLabel(text){
+  const s=String(text||''), i=s.lastIndexOf(' (');
+  return (i>0 && s.endsWith(')')) ? [s.slice(0,i), s.slice(i+1)] : [s];
+}
+
+function fitTextSize(text, size, avail){
+  const w=String(text).length*size*0.56;
+  return w>avail ? Math.max(7, size*avail/w) : size;
+}
+
+
+function currentLabels(){
+  const en = document.getElementById('axLang').value==='en';
+  return en ? {x1:'Spatial frequency (cpd)', y1:'Contrast sensitivity',
+               x2:'Luminance (cd/m²)', y2:'Peak spatial frequency (cpd)',
+               y3:'Peak contrast sensitivity',
+               modeled:'Fitted peak', measured:'Measured peak', fit:'Regression curve'}
+            : {x1:'Spatial frequency (cpd)', y1:'Contrast sensitivity',
+               x2:'Luminance (cd/m²)', y2:'Peak spatial frequency (cpd)', y3:'Peak contrast sensitivity',
+               modeled:'Fitted peak', measured:'Measured peak', fit:'Regression curve'};
+}
+
+
+function lm3(resid, q0, iters){
+  let q=q0.slice(), r=resid(q), S=r.reduce((a,v)=>a+v*v,0), lam=1e-3;
+  if(!isFinite(S)) return {q:q, sse:Infinity};
+  for(let it=0; it<iters; it++){
+    const n=r.length, J=[];
+    for(let i=0;i<n;i++) J.push([0,0,0]);
+    for(let j=0;j<3;j++){
+      const h=Math.max(1e-7, Math.abs(q[j])*1e-6);
+      const qp=q.slice(), qm=q.slice(); qp[j]+=h; qm[j]-=h;
+      const rp=resid(qp), rm=resid(qm);
+      for(let i=0;i<n;i++) J[i][j]=(rp[i]-rm[i])/(2*h);
+    }
+    const A=[[0,0,0],[0,0,0],[0,0,0]], g=[0,0,0];
+    for(let i=0;i<n;i++) for(let a=0;a<3;a++){ g[a]+=J[i][a]*r[i];
+      for(let b=0;b<3;b++) A[a][b]+=J[i][a]*J[i][b]; }
+    let stepped=false, done=false;
+    for(let t=0;t<40;t++){
+      const Ad=[A[0].slice(),A[1].slice(),A[2].slice()];
+      for(let a=0;a<3;a++) Ad[a][a]+= lam*(A[a][a]>1e-300?A[a][a]:1);
+      const dq=solve3(Ad,[-g[0],-g[1],-g[2]]);
+      if(!dq){ lam*=10; continue; }
+      const qn=[q[0]+dq[0],q[1]+dq[1],q[2]+dq[2]];
+      if(!qn.every(isFinite)){ lam*=10; continue; }
+      const rn=resid(qn), Sn=rn.reduce((a,v)=>a+v*v,0);
+      if(isFinite(Sn) && Sn<S){
+        const rel=(S-Sn)/Math.max(S,1e-300);
+        q=qn; r=rn; S=Sn; lam=Math.max(lam/10,1e-12); stepped=true;
+        if(rel<1e-14) done=true;
+        break;
+      }
+      lam*=10; if(lam>1e14){ done=true; break; }
+    }
+    if(!stepped || done) break;
+  }
+  return {q:q, sse:S};
+}
+/* y = a·e^(−x/b) + c */
+function fitExpDecay(xs, ys){
+  const model=(q,x)=>q[0]*Math.exp(-x/Math.exp(q[1]))+q[2];
+  const resid=q=>xs.map((x,i)=>model(q,x)-ys[i]);
+  const ymax=Math.max(...ys), ymin=Math.min(...ys), xmax=Math.max(...xs);
+  let best=null;
+  for(const b0 of [xmax/8, xmax/4, xmax/2, xmax, xmax*2]){
+    for(const c0 of [ymax, ymax+(ymax-ymin)*0.1]){
+      const out=lm3(resid,[ymin-c0, Math.log(Math.max(b0,1e-6)), c0],400);
+      if(!best || out.sse<best.sse) best=out;
+    }
+  }
+  const a=best.q[0], b=Math.exp(best.q[1]), c=best.q[2];
+  const ybar=ys.reduce((s,v)=>s+v,0)/ys.length;
+  const sst=ys.reduce((s,v)=>s+(v-ybar)*(v-ybar),0);
+  return {a:a, b:b, c:c, sse:best.sse, r2: sst>0 ? 1-best.sse/sst : NaN,
+          f:x=>a*Math.exp(-x/b)+c};
+}
+
+
+function niceTicks(min,max,n){
+  const span=max-min; if(!(span>0)) return [min];
+  const mag=Math.pow(10,Math.floor(Math.log10(span/n))), norm=span/n/mag;
+  const step=(norm<=1?1:norm<=2?2:norm<=2.5?2.5:norm<=5?5:10)*mag;
+  const out=[]; for(let v=Math.ceil(min/step)*step; v<=max+step*1e-9; v+=step) out.push(+v.toPrecision(12));
+  return out;
+}
+function drawLinPlot(svg, series, opt){
+  while(svg.firstChild) svg.removeChild(svg.firstChild);
+  const W=+svg.viewBox.baseVal.width, H=+svg.viewBox.baseVal.height;
+  const fs=opt.fs||12;
+  const SS=opt.sym||9;
+  const ylines=splitLabel(opt.ylabel);
+  const m={l:Math.round(26+fs*2.8+(ylines.length>1?fs*1.15:0)),r:16,t:14,
+           b:Math.round(20+fs*2.4)};
+  const pw=W-m.l-m.r, ph=H-m.t-m.b;
+  const X=v=>opt.xrev ? m.l+(opt.xmax-v)/(opt.xmax-opt.xmin)*pw
+                      : m.l+(v-opt.xmin)/(opt.xmax-opt.xmin)*pw;
+  const Y=v=>m.t+ph-(v-opt.ymin)/(opt.ymax-opt.ymin)*ph;
+  (opt.xticks || niceTicks(opt.xmin,opt.xmax,6)).forEach(v=>{
+    const x=X(v);
+    svg.appendChild(el('line',{x1:x,y1:m.t,x2:x,y2:m.t+ph,stroke:'#eceef1','stroke-width':1}));
+    svg.appendChild(el('line',{x1:x,y1:m.t+ph,x2:x,y2:m.t+ph+6,stroke:'#5b626b','stroke-width':1}));
+    const t=el('text',{x:x,y:m.t+ph+fs+7,'text-anchor':'middle','font-size':fs,fill:'#4a5058'});
+    t.textContent=String(+v.toPrecision(6)); svg.appendChild(t);
+  });
+  niceTicks(opt.ymin,opt.ymax,5).forEach(v=>{
+    const y=Y(v);
+    svg.appendChild(el('line',{x1:m.l,y1:y,x2:m.l+pw,y2:y,stroke:'#eceef1','stroke-width':1}));
+    svg.appendChild(el('line',{x1:m.l-6,y1:y,x2:m.l,y2:y,stroke:'#5b626b','stroke-width':1}));
+    const t=el('text',{x:m.l-9,y:y+fs*0.35,'text-anchor':'end','font-size':fs,fill:'#4a5058'});
+    t.textContent=String(+v.toPrecision(6)); svg.appendChild(t);
+  });
+  svg.appendChild(el('rect',{x:m.l,y:m.t,width:pw,height:ph,fill:'none',stroke:'#5b626b','stroke-width':1.2}));
+  const xt=el('text',{x:m.l+pw/2,y:H-Math.max(5,fs*0.45),'text-anchor':'middle',
+    'font-size':fitTextSize(opt.xlabel,fs+1,pw*0.98),fill:'#16181d'});
+  xt.textContent=opt.xlabel; svg.appendChild(xt);
+  const ytx=Math.round(fs*1.15), ycy=m.t+ph/2;
+  const ylongest=ylines.reduce((a,b)=>a.length>b.length?a:b,'');
+  const yfs=fitTextSize(ylongest,fs+1,ph*0.98);
+  const yt=el('text',{x:ytx,y:ycy,'text-anchor':'middle','font-size':yfs,fill:'#16181d',
+    transform:`rotate(-90 ${ytx} ${ycy})`});
+  ylines.forEach((ln,i)=>{
+    const ts=el('tspan',{x:ytx,dy:(i===0?0:yfs*1.12).toFixed(2)});
+    ts.textContent=ln; yt.appendChild(ts);
+  });
+  svg.appendChild(yt);
+
+  series.forEach(s=>{
+    const col=s.color||'#16181d';
+    if(s.curve){
+      let d='';
+      const c0=(s.cmin!==undefined? s.cmin : opt.xmin), c1=(s.cmax!==undefined? s.cmax : opt.xmax);
+      for(let i=0;i<=240;i++){
+        const v=c0+(c1-c0)*i/240, yv=s.curve(v);
+        if(!isFinite(yv)) continue;
+        d += (d===''?'M':'L')+X(v).toFixed(1)+' '+Y(yv).toFixed(1);
+      }
+      svg.appendChild(el('path',{d:d,fill:'none',stroke:col,'stroke-width':1.5,
+        'stroke-dasharray': s.dashCurve?'6 3':''}));
+    }
+    if(s.connect && s.pts.length>1){
+      let d='';
+      s.pts.forEach(p=>{ d += (d===''?'M':'L')+X(p.x).toFixed(1)+' '+Y(p.y).toFixed(1); });
+      svg.appendChild(el('path',{d:d,fill:'none',stroke:col,'stroke-width':1.2,'stroke-dasharray':'3 3'}));
+    }
+    s.pts.forEach(p=>svg.appendChild(symbolNode(s.sym, X(p.x), Y(p.y), SS, col, s.filled?col:'#fff')));
+  });
+
+  if(opt.legend && opt.legend.length){
+    const longest=opt.legend.reduce((a,g)=>g.label.length>a.length?g.label:a,'');
+    const lfs=fitTextSize(longest, fs, pw*0.72);
+    const sw=Math.max(SS, lfs*0.8);
+    const lh=Math.max(lfs*1.45, SS*1.25), lx=m.l+12, ly=m.t+ph-lfs-(opt.legend.length-1)*lh;
+    opt.legend.forEach((g,i)=>{
+      const y=ly+i*lh, col=g.color||'#16181d';
+      if(g.line) svg.appendChild(el('line',{x1:lx,y1:y-lfs*0.33,x2:lx+sw*1.5,y2:y-lfs*0.33,
+        stroke:col,'stroke-width':1.5,'stroke-dasharray': g.line==='dotted'?'3 3':''}));
+      else svg.appendChild(symbolNode(g.sym, lx+sw*0.75, y-lfs*0.33, SS, col, g.filled?col:'#fff'));
+      const t=el('text',{x:lx+sw*1.95,y:y,'font-size':lfs,fill:'#16181d'});
+      t.textContent=g.label; svg.appendChild(t);
+    });
+  }
+}
+
+
+function drawPeakPlots(){
+  const card=document.getElementById('peakCard'), warn=document.getElementById('regWarn');
+  warn.style.display='none';
+  if(RESULTS.length<2 || multiData()){ card.style.display='none'; LRANGE=null; return; }
+  card.style.display='';
+  const LB=currentLabels();
+  const round=document.getElementById('regRound').value==='1';
+  const xrev=document.getElementById('lumDir').value==='desc';
+  const showMeas=document.getElementById('showMeas').value==='1';
+
+  const rows=RESULTS.slice().sort((a,b)=>b.L-a.L);
+  const xs=rows.map(r=>r.L);
+  const rd=v=>round? +v.toFixed(1) : v;
+  const yF=rows.map(r=>rd(r.peak.f)), yS=rows.map(r=>rd(r.peak.S));
+  const meas=rows.map(r=>clinicalPeak(r));
+
+  const msgs=[];
+  if(rows.length<4) msgs.push(`There are ${rows.length} luminance conditions. The regression equation has 3 parameters, so the degrees of freedom are ${rows.length-3}. R² is meaningless or weak.`);
+  if(msgs.length){ warn.style.display='block'; warn.textContent=msgs.join(' '); }
+
+  const xtop=Math.max(...xs), xmax=xtop*1.03, xmin=0;
+  const xticks=niceTicks(0,xtop,6);
+  const panels=[
+    {svg:'peakF', eq:'eqF', ylab:LB.y2, ymod:yF, ymeas:meas.map(m=>m.f), sym:'f<sub>p</sub>'},
+    {svg:'peakS', eq:'eqS', ylab:LB.y3, ymod:yS, ymeas:meas.map(m=>m.S), sym:'S<sub>p</sub>'}
+  ];
+  LRANGE={min:Math.min(...xs), max:Math.max(...xs)};
+  panels.forEach(P=>{
+    const fit = rows.length>=3 ? fitExpDecay(xs, P.ymod) : null;
+    if(P.svg==='peakF') FITF=fit; else FITS=fit;
+    const vals = showMeas ? P.ymod.concat(P.ymeas) : P.ymod.slice();
+    const cmin=Math.min(...xs), cmax=Math.max(...xs);   
+    if(fit) for(let i=0;i<=10;i++) vals.push(fit.f(cmin+(cmax-cmin)*i/10));
+    let lo=Math.min(...vals), hi=Math.max(...vals);
+    const pad=(hi-lo)*0.18 || Math.max(hi*0.1,1); lo-=pad; hi+=pad;
+    const series=[];
+    if(fit) series.push({pts:[], sym:'circle', curve:fit.f, cmin:cmin, cmax:cmax});
+    if(showMeas) series.push({pts:xs.map((x,i)=>({x:x,y:P.ymeas[i]})), sym:'star', connect:true});
+    series.push({pts:xs.map((x,i)=>({x:x,y:P.ymod[i]})), sym:'circle', filled:true});
+    const legend=[{sym:'circle',filled:true,label:LB.modeled}];
+    if(showMeas) legend.push({sym:'star',label:LB.measured});
+    if(fit) legend.push({line:'solid',label:LB.fit});
+    drawLinPlot(document.getElementById(P.svg), series,
+      {xmin:xmin,xmax:xmax,xticks:xticks,ymin:lo,ymax:hi,xrev:xrev,
+       xlabel:LB.x2,ylabel:P.ylab,legend:legend,fs:curFontSize(),sym:curSymSize()});
+    const box=document.getElementById(P.eq);
+    if(fit){
+      box.innerHTML = `${P.sym} = ${fit.a<0?'−':''}${Math.abs(fit.a).toFixed(3)}·e<sup>−L/${fit.b.toFixed(2)}</sup> `
+        + `${fit.c<0?'−':'+'} ${Math.abs(fit.c).toFixed(3)}`
+        + `<span style="color:#767d87">&nbsp;&nbsp;(R² = ${fit.r2.toFixed(3)})</span>`;
+    } else box.textContent='Not enough points for regression.';
+  });
+
+  let h='<thead><tr><th>Luminance L (cd/m²)</th><th>Measured f_p (cpd)</th><th>Measured S_p</th>'
+      + '<th>Model f_p (cpd)</th><th>Model S_p</th></tr></thead><tbody>';
+  rows.forEach((r,i)=>{
+    h+=`<tr><td>${r.L}</td><td>${meas[i].f}</td><td>${meas[i].S}</td>`
+     + `<td>${+yF[i].toFixed(3)}</td><td>${+yS[i].toFixed(2)}</td></tr>`;
+  });
+  document.getElementById('peakTable').innerHTML=h+'</tbody>';
+}
+
+
+function downloadSVG(svg, name){
+  const clone=svg.cloneNode(true);
+  clone.setAttribute('xmlns',SVGNS);
+  clone.insertBefore(el('rect',{x:0,y:0,width:svg.viewBox.baseVal.width,
+    height:svg.viewBox.baseVal.height,fill:'#ffffff'}), clone.firstChild);
+  const blob=new Blob([new XMLSerializer().serializeToString(clone)],{type:'image/svg+xml'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name+'.svg'; a.click();
+}
+function downloadPNG(svg, name, scale){
+  const w=svg.viewBox.baseVal.width, h=svg.viewBox.baseVal.height;
+  const clone=svg.cloneNode(true); clone.setAttribute('xmlns',SVGNS);
+  clone.insertBefore(el('rect',{x:0,y:0,width:w,height:h,fill:'#ffffff'}), clone.firstChild);
+  const str=new XMLSerializer().serializeToString(clone);
+  const img=new Image();
+  img.onload=()=>{
+    const cv=document.createElement('canvas'); cv.width=w*scale; cv.height=h*scale;
+    const cx=cv.getContext('2d'); cx.fillStyle='#fff'; cx.fillRect(0,0,cv.width,cv.height);
+    cx.drawImage(img,0,0,cv.width,cv.height);
+    cv.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name+'.png';a.click();});
+  };
+  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(str);
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button[data-dl]'); if(!b) return;
+  const svg=document.getElementById(b.dataset.dl);
+  if(b.dataset.fmt==='svg') downloadSVG(svg,b.dataset.dl);
+  else downloadPNG(svg,b.dataset.dl,4.2);
+});
+
+
+let RESULTS=[], CONST=null, SCOPE='per', POOLED=NaN;
+let PERRES=[], GLOBRES=[], PERPOOL=NaN, GLOBPOOL=NaN;
+let FITF=null, FITS=null, LRANGE=null;
+
+function runFit(){
+  const C=readConstants(), F=getFreqs();
+  const warn=document.getElementById('warnbox'); warn.style.display='none'; warn.textContent='';
+  const msgs=[];
+  if(!isFinite(C.X0)||C.X0<=0) msgs.push('X₀ is invalid.');
+  if(C.shape==='rect'&&(!isFinite(C.Y0)||C.Y0<=0)) msgs.push('Y₀ of the rectangular target is invalid.');
+  const init={s0:+document.getElementById('i_s0').value,
+              eta:+document.getElementById('i_eta').value,
+              k:+document.getElementById('i_k').value};
+  const logResid=document.getElementById('residMode').value==='log';
+  const scope=document.getElementById('fitScope').value;
+
+  
+  const conds=buildConds(1);
+
+  RESULTS=[]; PERRES=[]; GLOBRES=[]; PERPOOL=NaN; GLOBPOOL=NaN;
+  if(false){
+    const usable=[];
+    conds.forEach(c=>{
+      if(c.u.length<3){ msgs.push(`Luminance ${c.L} cd/m²: only ${c.u.length} valid values, so the 3 parameters cannot be fitted.`); return; }
+      if(c.u.length===3) msgs.push(`Luminance ${c.L} cd/m²: 3 measured points and 3 parameters, so the degrees of freedom are 0. R² and standard errors are meaningless.`);
+      usable.push(c);
+    });
+    const NT=usable.reduce((a,c)=>a+c.u.length,0);
+    if(usable.length<2) msgs.push('At least 2 luminance conditions are needed for the comparison.');
+    else if(NT<4)       msgs.push(`There are ${NT} measured points in total. The global fit needs at least 4.`);
+    else{
+      usable.forEach(c=>PERRES.push(fitCondition(c.u, c.y, c.L, C, init, logResid)));
+      GLOBRES=fitGlobal(usable, C, init, logResid);
+      PERPOOL=pooledR2(PERRES); GLOBPOOL=pooledR2(GLOBRES);
+      RESULTS=PERRES;
+    }
+  } else {
+    const M=METHODS[scope]||METHODS.p_sek, nPer=M.per.length;
+    const usable=[];
+    conds.forEach(c=>{
+      if(nPer>0 && c.u.length<nPer){ msgs.push(`${esc(condTag(c))}: only ${c.u.length} valid values, so ${nPer} luminance-specific parameters cannot be fitted.`); return; }
+      usable.push(c);
+    });
+    const N=usable.reduce((s,c)=>s+c.u.length,0), nq=M.shared.length+nPer*usable.length;
+    if(!usable.length) msgs.push('No luminance condition can be fitted.');
+    else if(N<=nq) msgs.push(`${nq} parameters cannot be fitted with ${N} measured points in total (degrees of freedom ${N-nq}).`);
+    else {
+      RESULTS=fitMethod(scope, usable, C, init, logResid);
+      attachGroupInfo(RESULTS, usable);
+      if(N-nq<=2) msgs.push(`The residual degrees of freedom are ${N-nq}. R² and standard errors are unreliable.`);
+    }
+  }
+  CONST=C; SCOPE=scope; POOLED=pooledR2(RESULTS);
+
+  if(msgs.length){ warn.style.display='block'; warn.innerHTML=msgs.join('<br>'); }
+  const cmpMode = (scope==='both' && PERRES.length && GLOBRES.length);
+  document.getElementById('normView').style.display = cmpMode? 'none':'';
+  document.getElementById('cmpView').style.display  = cmpMode? '':'none';
+
+  document.getElementById('status').textContent = RESULTS.length
+    ? `Conditions fitted: ${RESULTS.length} — ${METHODS[scope].label} (parameters: ${RESULTS.nParams}).`
+    : 'No condition can be fitted.';
+  if(cmpMode) renderCompare();
+  else { renderResults(); drawAll(); }
+}
+
+function renderResults(){
+  const card=document.getElementById('resultCard');
+  if(!RESULTS.length){ card.style.display='none'; return; }
+  card.style.display='';
+  const C=CONST;
+  const nPts=RESULTS.reduce((s,r)=>s+r.n,0);
+  document.getElementById('usedConst').innerHTML =
+    `Fitting method — <b>${(METHODS[SCOPE]||METHODS.p_sek).label}</b>`+(()=>{const f=readFixed();const t=[];if(isFinite(f.eta))t.push('η = '+(f.eta*100).toFixed(3)+' % fixed');if(isFinite(f.s0))t.push('σ₀ = '+f.s0.toFixed(3)+' arcmin fixed');return t.length?' ('+t.join(', ')+')':'';})()
+    + ` · ${RESULTS.nParams} parameters for ${nPts} measured points (degrees of freedom ${nPts-RESULTS.nParams})`
+    + ` · pooled R² = <b>${isFinite(POOLED)?POOLED.toFixed(4):'—'}</b>`
+    + ` · adjusted R² = <b>${fmt(adjR2(POOLED,nPts,RESULTS.nParams),4)}</b> · AICc = <b>${fmt(aicc(RESULTS,RESULTS.nParams),1)}</b><br>`
+    + `Conditions used for these results — <b>${C.binoc?'binocular (equation as is)':'monocular (÷√2)'}</b>`
+    + ` · ${C.shape==='rect'?`X₀ = ${C.X0} deg, Y₀ = ${C.Y0} deg (rectangle → X₀·Y₀ = ${C.Xsq.toFixed(4)})`:`X₀ = ${C.X0} deg (${C.shape==='circle'?'circle → (π/4)X₀² = '+C.Xsq.toFixed(4):'square → X₀² = '+C.Xsq.toFixed(4)})`}`
+    + ` · p = ${C.p.toExponential(4)} · T = ${C.T} s · X<sub>max</sub> = ${C.Xmax}°`
+    + ` · N<sub>max</sub> = ${C.Nmax} · Φ₀ = ${C.Phi0.toExponential(1)} · C<sub>ab</sub> = ${C.Cab} · u₀ = ${C.u0} cpd`
+    + (C.binoc ? '' : ' <span style="color:#8a4b2f">— with monocular viewing, k is 1/√2 of the binocular value.</span>');
+  const hasName=RESULTS.some(r=>r.name);
+  let h='<thead><tr>'+(hasName?'<th>Dataset</th>':'')+'<th>Luminance L (cd/m²)</th><th>σ₀ (arcmin)</th><th>η (%)</th><th>k</th>'
+      + '<th>R²</th><th>RMSE</th><th>f_p (cpd)</th><th>S_p</th><th>d (mm)</th><th>E (td)</th><th>Rows</th><th>n</th></tr></thead><tbody>';
+  RESULTS.forEach(r=>{
+    const fx=r.fixed||[false,false,false];
+    const pse=(v,d)=>isFinite(v)?` <span style="color:#767d87">± ${v.toFixed(d)}</span>`:'';
+    const se=i=>fx[i]?' <span style="color:#767d87">(fixed)</span>':(isFinite(r.relSE[i])?` <span style="color:#767d87">(${(r.relSE[i]*100).toFixed(0)}%)</span>`:'');
+    h+=`<tr>${hasName?`<td>${esc(r.name||'')}</td>`:''}<td>${r.L}</td>`
+     + `<td>${r.s0.toFixed(3)}${se(0)}</td>`
+     + `<td>${r.eta>1?'<span style="color:var(--warn)">not identifiable (no upper bound)</span>':(r.eta<1e-7?'<span style="color:var(--warn)">not identifiable (converges to 0)</span>':(r.eta*100).toFixed(3)+se(1))}</td>`
+     + `<td>${r.k.toFixed(3)}${se(2)}</td>`
+     + `<td>${isFinite(r.R2)?r.R2.toFixed(4):'—'}</td>`
+     + `<td>${r.rmse.toFixed(2)}</td>`
+     + `<td>${r.peak.f<1?'<span style="color:var(--warn)">out of range (&lt;1.5)</span>':r.peak.f.toFixed(2)+pse(r.peak.se&&r.peak.se.f,2)}</td>`
+     + `<td>${r.peak.S.toFixed(1)+pse(r.peak.se&&r.peak.se.S,1)}</td>`
+     + `<td>${r.d.toFixed(2)}</td>`
+     + `<td>${r.E.toFixed(0)}</td>`
+     + `<td>${r.reps||1}</td>`
+     + `<td>${r.n}</td></tr>`;
+  });
+  document.getElementById('resTable').innerHTML=h+'</tbody>';
+  
+  let mt=document.getElementById('meanTable');
+  if(!mt){ mt=document.createElement('div'); mt.id='meanTable'; document.getElementById('resTable').parentNode.after(mt); }
+  const multi=RESULTS.filter(r=>r.reps>1);
+  if(!multi.length){ mt.innerHTML=''; }
+  else{
+    const F=getFreqs();
+    let g='<h3 style="font-size:13.5px;margin:18px 0 6px">Mean ± SD at each frequency of grouped rows at the same luminance (n)</h3>'
+         +'<div class="tblwrap"><table><thead><tr>'+(hasName?'<th>Dataset</th>':'')+'<th>Luminance L (cd/m²)</th>'+F.map(f=>`<th>${f} cpd</th>`).join('')+'</tr></thead><tbody>';
+    multi.forEach(r=>{
+      g+=`<tr>${hasName?`<td>${esc(r.name||'')}</td>`:''}<td>${r.L}</td>`+F.map(f=>{ const m=r.means.find(x=>x.f===f);
+        return `<td>${m? m.mean.toFixed(1)+(isFinite(m.sd)?' ± '+m.sd.toFixed(1):'')+` <span style="color:var(--ink3)">(${m.n})</span>` : '—'}</td>`; }).join('')+'</tr>';
+    });
+    mt.innerHTML=g+'</tbody></table></div><p class="note">The fit uses all measured points, not the means, and R², RMSE and standard errors in the table are also based on all measured points.</p>';
+  }
+}
+function resultsTSV(){
+  const hasName=RESULTS.some(r=>r.name);
+  const head=[...(hasName?['data']:[]),'L(cd/m2)','sigma0(arcmin)','eta','k','R2','RMSE','f_p(cpd)','f_p_SE','S_p','S_p_SE','d(mm)','E(td)','n'];
+  const lines=[head.join('\t')];
+  RESULTS.forEach(r=>lines.push([...(hasName?[r.name||'']:[]),r.L,r.s0.toFixed(4),r.eta.toFixed(6),r.k.toFixed(4),
+    r.R2.toFixed(4),r.rmse.toFixed(3),r.peak.f.toFixed(3),(r.peak.se&&isFinite(r.peak.se.f))?r.peak.se.f.toFixed(3):'',
+    r.peak.S.toFixed(2),(r.peak.se&&isFinite(r.peak.se.S))?r.peak.se.S.toFixed(2):'',
+    r.d.toFixed(3),r.E.toFixed(1),r.n].join('\t')));
+  return lines.join('\n');
+}
+document.getElementById('copyRes').onclick=()=>{
+  navigator.clipboard.writeText(resultsTSV()).then(
+    ()=>document.getElementById('status').textContent='Results copied.',
+    ()=>document.getElementById('status').textContent='Cannot copy. Download the CSV instead.');
+};
+document.getElementById('csvRes').onclick=()=>{
+  const blob=new Blob(['﻿'+resultsTSV().replace(/\t/g,',')],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='barten_fit.csv'; a.click();
+};
+
+
+
+function glareTagFor(key,L){
+  if(!key) return '';
+  const el=document.getElementById('axLang'), en=(el&&el.value==='en');
+  const m=/^hg26\w+_g([12])$/.exec(key); if(m) return en?` + glare ${m[1]}`:` + glare ${m[1]}`;
+  const g = /^liut\d+g$/.test(key) ? true : (/^(lee09|kim09)/.test(key) && Math.abs(L-3)<1e-9);
+  if(!g) return '';
+  return en?' + glare':' + glare';
+}
+function drawAll(){
+  const card=document.getElementById('plotCard');
+  if(!RESULTS.length){ card.style.display='none';
+    document.getElementById('peakCard').style.display='none';
+    document.getElementById('lumCard').style.display='none'; return; }
+  card.style.display='';
+  const bw=document.getElementById('styleMode').value==='bw';
+  const pl=document.getElementById('peakLabel').value==='1';
+  const LB=currentLabels();
+  const opt={xmin:+document.getElementById('xmin').value, xmax:+document.getElementById('xmax').value,
+             ymin:+document.getElementById('ymin').value, ymax:+document.getElementById('ymax').value,
+             bw:bw, peakLabel:false, legend:true, xlabel:LB.x1, ylabel:LB.y1,
+             fs:curFontSize(), sym:curSymSize(),
+             legendPos:document.getElementById('legPos').value,
+             band:currentBand()};
+  
+  const yAll=RESULTS.flatMap(r=>r.y).filter(v=>isFinite(v)&&v>0);
+  const yMinMeas=yAll.length? Math.min(...yAll) : NaN;
+  let yNote='';
+  if(isFinite(yMinMeas) && yMinMeas<opt.ymin){
+    const lowered=Math.pow(10,Math.floor(Math.log10(yMinMeas)));
+    yNote=` (the y axis starts at ${lowered} because some measured values are below the y minimum of ${opt.ymin}; smallest value ${+yMinMeas.toPrecision(3)})`;
+    opt.ymin=lowered;
+  }
+  const showReps=document.getElementById('showReps').value==='1';
+  const showCurve=CURVE_ON;
+  const mk=(r,idx)=>{
+    const cc={d:r.d,E:r.E};
+    const multi=r.reps>1 && r.means;
+    const gt=glareTagFor(document.getElementById('preset').value,r.L), nm=condName(r);
+    return {label:nm||`${r.L} cd/m²${gt}`, tip:nm||`${r.L} cd/m²${gt}`, symIdx:idx,
+            pts: multi? r.means.map(m=>({x:m.f,y:m.mean})) : r.u.map((u,i)=>({x:u,y:r.y[i]})),
+            ptsSmall: (multi&&showReps)? r.u.map((u,i)=>({x:u,y:r.y[i]})) : null,
+            curve: showCurve? (u=>csf(u,r.s0,r.eta,r.k,CONST,cc)) : null,
+            peak: (showCurve&&PEAK_ON)? r.peak : null};
+  };
+  const single=RESULTS.length===1;
+  document.getElementById('plotLayout').classList.toggle('single',single);
+  drawPlot(document.getElementById('plotAll'), RESULTS.map((r,i)=>mk(r,i)), Object.assign({},opt,{peakLabel:single&&pl}));
+  document.getElementById('capAll').textContent = showCurve
+    ? '(a) All conditions — symbols: clinical results (mean of repeated measurements), lines: fitted contrast sensitivity functions'+(PEAK_ON?', ●: peaks':'')+yNote
+    : '(a) All conditions — clinical results only (fitted curves off)'+yNote;
+
+  const box=document.getElementById('plotsEach'); box.innerHTML='';
+  const letters='bcdefghijklmnopqrstuvwxyz';
+  RESULTS.forEach((r,i)=>{
+    const d=document.createElement('div'); d.className='plotbox';
+    const id='plotEach'+i;
+    const capT=`(${letters[i]||i}) ${r.name? esc(r.name)+' · ':''}${r.L} cd/m²${showCurve?(PEAK_ON?` · peak ${r.peak.f.toFixed(2)} cpd, ${r.peak.S.toFixed(1)}`:''):' · clinical results only'}`;
+    d.innerHTML=`<div class="cap" title="${capT}"><span>${capT}</span>`
+      + `<span class="dl"><button class="mini" data-dl="${id}" data-fmt="svg">SVG</button><button class="mini" data-dl="${id}" data-fmt="png">PNG</button></span></div>`
+      + `<div class="svgbox"><svg id="${id}" viewBox="0 0 400 300"></svg></div>`;
+    box.appendChild(d);
+    drawPlot(document.getElementById(id), [mk(r,i)],
+      Object.assign({}, opt, {small:true, legend:false, peakLabel:pl}));
+  });
+  const nE=RESULTS.length, cE=nE<=2?1:nE<=6?2:3;
+  box.style.gridTemplateColumns=`repeat(${cE},minmax(0,1fr))`;
+  box.style.gridTemplateRows=`repeat(${Math.ceil(nE/cE)},minmax(0,1fr))`;
+  fitPlotArea();
+  drawPeakPlots();
+  setupLumCard();
+}
+
+function fitPlotArea(){
+  const L=document.getElementById('plotLayout'); if(!L||!L.offsetParent) return;
+  const top=L.getBoundingClientRect().top+window.scrollY;
+  L.style.height=Math.max(420, window.innerHeight-top-28)+'px';
+}
+
+function fitBox(boxId, belowIds, minH){
+  const B=document.getElementById(boxId); if(!B||!B.offsetParent) return;
+  const top=B.getBoundingClientRect().top+window.scrollY;
+  let below=0; belowIds.forEach(id=>{ const e=document.getElementById(id); if(e&&e.offsetParent){ const cs=getComputedStyle(e);
+    below+=e.offsetHeight+parseFloat(cs.marginTop)+parseFloat(cs.marginBottom); } });
+  B.style.height=Math.max(minH, window.innerHeight-top-below-44)+'px';
+}
+function fitAllAreas(){ fitPlotArea(); fitBox('peakBox',['peakTblWrap','regWarn'],300); fitBox('lumBox', innerWidth<=1100?['lumTblWrap','lumNote','lumWarn']:[], 320); }
+window.addEventListener('resize',fitAllAreas);
+(function(){                                        
+  const tip=document.createElement('div'); tip.id='tip'; document.body.appendChild(tip);
+  const area=document;
+  area.addEventListener('mousemove',e=>{
+    const svg=e.target.closest('#plotLayout svg, .fitbox svg, #zoomSvg > svg'); if(!svg){ tip.style.display='none'; return; }
+    const near=[];
+    svg.querySelectorAll('.pkhit').forEach(h=>{
+      const r=h.getBoundingClientRect(), cx=r.left+r.width/2, cy=r.top+r.height/2;
+      const d=Math.hypot(cx-e.clientX, cy-e.clientY);
+      if(d<=Math.max(r.width/2,12)) near.push({h,d,cx,cy});
+    });
+    if(!near.length){ tip.style.display='none'; return; }
+    near.sort((a,b)=>a.d-b.d);
+    const n0=near[0], grp=near.filter(q=>Math.hypot(q.cx-n0.cx,q.cy-n0.cy)<=12);
+    tip.innerHTML=grp.map(q=>{ const [lbl,f,S,col]=q.h.dataset.tip.split('|');
+      return `<div class="h"><i style="background:${col}"></i>${lbl}</div>`
+        +`Peak spatial frequency f<sub>p</sub> = <b>${f}</b> cpd<br>Peak contrast sensitivity S<sub>p</sub> = <b>${S}</b>`; }).join('<div style="height:11px"></div>');
+    tip.style.display='block';
+    const w=tip.offsetWidth, hh=tip.offsetHeight;
+    let x=e.clientX+14, y=e.clientY-hh-10;
+    if(x+w>innerWidth-6) x=e.clientX-w-14;
+    if(y<6) y=e.clientY+20;
+    x=Math.max(6,Math.min(x,innerWidth-w-6)); y=Math.max(6,Math.min(y,innerHeight-hh-6));
+    tip.style.left=x+'px'; tip.style.top=y+'px';
+  });
+})();
+
+(function(){
+  const back=document.createElement('div'); back.id='zoomBack';
+  back.innerHTML='<div id="zoomBox"><div class="zh"><span><b id="zoomTitle"></b> <span style="color:var(--ink3)">— close by double-click, Esc or clicking outside</span></span>'
+    +'<button id="zoomClose" type="button">×</button></div><div class="zs" id="zoomSvg"></div></div>';
+  document.body.appendChild(back);
+  const zs=back.querySelector('#zoomSvg'), zt=back.querySelector('#zoomTitle');
+  const close=()=>{ back.classList.remove('open'); zs.innerHTML=''; const t=document.getElementById('tip'); if(t) t.style.display='none'; };
+  document.addEventListener('dblclick',e=>{
+    if(back.classList.contains('open')){ if(e.target.closest('#zoomBox')) { close(); } return; }
+    const svg=e.target.closest('#plotLayout svg, .fitbox svg'); if(!svg) return;
+    e.preventDefault(); const sel=window.getSelection&&window.getSelection(); if(sel) sel.removeAllRanges();
+    const c=svg.cloneNode(true);
+    ['id','x','y','width','height'].forEach(a=>c.removeAttribute(a));
+    c.setAttribute('preserveAspectRatio','xMidYMid meet');
+    zs.innerHTML=''; zs.appendChild(c);
+    zt.textContent=(svg.closest('.plotbox')?.querySelector('.cap span')?.textContent||'');
+    back.classList.add('open');
+  });
+  back.addEventListener('click',e=>{ if(e.target===back||e.target.id==='zoomClose') close(); });
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&back.classList.contains('open')) close(); });
+})();
+
+document.addEventListener('click',e=>{ if(e.target.closest('.nav-item')) requestAnimationFrame(fitAllAreas); });
+document.getElementById('g6MoreBtn').onclick=e=>{ e.stopPropagation(); document.getElementById('g6More').classList.toggle('open'); };
+document.addEventListener('click',e=>{ if(!e.target.closest('#g6More')&&e.target.id!=='g6MoreBtn') document.getElementById('g6More').classList.remove('open'); });
+
+
+function paramsAt(L){
+  const rows=RESULTS.slice().sort((a,b)=>a.L-b.L);
+  if(rows.length===1) return {s0:rows[0].s0, eta:rows[0].eta, k:rows[0].k};
+  
+  const t=Math.log(Math.max(L,1e-6));
+  const xs=rows.map(r=>Math.log(r.L));
+  if(t<=xs[0])   return {s0:rows[0].s0, eta:rows[0].eta, k:rows[0].k};
+  if(t>=xs[xs.length-1]){ const r=rows[rows.length-1]; return {s0:r.s0, eta:r.eta, k:r.k}; }
+  let i=0; while(i<xs.length-2 && t>xs[i+1]) i++;
+  const w=(t-xs[i])/(xs[i+1]-xs[i]);
+  const lg=(a,b)=>Math.exp(Math.log(a)+w*(Math.log(b)-Math.log(a)));
+  return {s0:lg(rows[i].s0,rows[i+1].s0), eta:lg(rows[i].eta,rows[i+1].eta),
+          k:lg(rows[i].k,rows[i+1].k)};
+}
+
+function syncLumInputs(L){
+  const sl=document.getElementById('lumSlider'), nv=document.getElementById('lumValue');
+  sl.value=L; nv.value=+(+L).toFixed(2);
+}
+function setupLumCard(){
+  const card=document.getElementById('lumCard');
+  if(RESULTS.length<2 || !LRANGE || multiData()){ card.style.display='none'; return; }
+  card.style.display='';
+  const sl=document.getElementById('lumSlider'), nv=document.getElementById('lumValue');
+  const lo=LRANGE.min, hi=LRANGE.max;
+  const step=Math.max((hi-lo)/500, 0.01);
+  sl.min=lo; sl.max=hi; sl.step=step;
+  nv.min=lo; nv.max=hi; nv.step=step;
+  let cur=parseFloat(nv.value);
+  if(!isFinite(cur) || cur<lo || cur>hi) cur=(lo+hi)/2;
+  syncLumInputs(cur);
+  drawLumPlot();
+}
+function drawLumPlot(){
+  if(!RESULTS.length || !CONST || !LRANGE) return;
+  const L=parseFloat(document.getElementById('lumValue').value);
+  if(!isFinite(L)) return;
+  const C=CONST, LB=currentLabels();
+  const P=paramsAt(L);
+  const cc=condConstants(L,C);
+  const pk=findPeak(P.s0,P.eta,P.k,C,cc);
+
+  const opt={xmin:+document.getElementById('xmin').value, xmax:+document.getElementById('xmax').value,
+    ymin:+document.getElementById('ymin').value, ymax:+document.getElementById('ymax').value,
+    bw:document.getElementById('styleMode').value==='bw',
+    peakLabel:document.getElementById('lumPeakLabel').value==='1',
+    legend:false, xlabel:LB.x1, ylabel:LB.y1,
+    fs:curFontSize(), sym:curSymSize(), band:currentBand()};
+
+  const series=[];
+  if(document.getElementById('lumGhost').value==='1'){
+    RESULTS.forEach(r=>{
+      const c2={d:r.d,E:r.E};
+      series.push({ghost:true, curve:u=>csf(u,r.s0,r.eta,r.k,C,c2), pts:[], label:''});
+    });
+  }
+  series.push({label:`${L.toFixed(2)} cd/m²`, symIdx:0, pts:[],
+               curve:u=>csf(u,P.s0,P.eta,P.k,C,cc), peak:pk});
+  drawPlot(document.getElementById('plotLum'), series, opt);
+
+  const exact=RESULTS.find(r=>Math.abs(r.L-L)<1e-9);
+  document.getElementById('lumCap').innerHTML =
+    `L = ${L.toFixed(2)} cd/m² — peak ${pk.f.toFixed(2)} cpd, ${pk.S.toFixed(1)}`
+    + (exact? ' <span style="color:#2f5d8a">(fitted luminance)</span>' : '');
+
+  const rf = FITF ? FITF.f(L) : NaN, rs = FITS ? FITS.f(L) : NaN;
+  
+  const hasR=!!(FITF && FITS);
+  let h='<thead><tr><th style="text-align:left">Item</th><th>Interpolation</th>'
+      +(hasR?'<th>Peak regression (13)·(14)</th><th>Difference</th>':'')+'</tr></thead><tbody>';
+  const rowT=(name,v,r,d)=>`<tr><td style="text-align:left">${name}</td><td>${v}</td>`+(hasR?`<td>${r}</td><td>${d}</td>`:'')+'</tr>';
+  h+=rowT('σ₀ (arcmin)',P.s0.toFixed(4),'—','—');
+  h+=rowT('η (%)',P.eta>1?'not identifiable':(P.eta*100).toFixed(4),'—','—');
+  h+=rowT('k',P.k.toFixed(4),'—','—');
+  h+=rowT('d (mm)',cc.d.toFixed(2),'—','—');
+  h+=rowT('E (Td)',cc.E.toFixed(0),'—','—');
+  h+=rowT('f<sub>p</sub> (cpd)',pk.f.toFixed(3),hasR?rf.toFixed(3):'—',hasR?(pk.f-rf).toFixed(3):'—');
+  h+=rowT('S<sub>p</sub>',pk.S.toFixed(2),hasR?rs.toFixed(2):'—',hasR?(pk.S-rs).toFixed(2):'—');
+  document.getElementById('lumTbl').innerHTML=h+'</tbody>';
+
+  const w=document.getElementById('lumWarn'); const msg=[];
+  if(SCOPE==='p_none') msg.push('When all three parameters are common, there is only one set regardless of luminance, so interpolation is meaningless.');
+  if(msg.length){ w.style.display='block'; w.textContent=msg.join(' '); } else w.style.display='none';
+}
+
+document.getElementById('lumSlider').addEventListener('input',e=>{
+  document.getElementById('lumValue').value=+(+e.target.value).toFixed(2); drawLumPlot(); });
+document.getElementById('lumValue').addEventListener('input',e=>{
+  const v=parseFloat(e.target.value);
+  if(isFinite(v)) document.getElementById('lumSlider').value=v;
+  drawLumPlot(); });
+['lumGhost','lumPeakLabel'].forEach(id=>
+  document.getElementById(id).addEventListener('change',drawLumPlot));
+document.getElementById('lumStep').addEventListener('click',()=>{
+  if(!RESULTS.length) return;
+  const L=parseFloat(document.getElementById('lumValue').value);
+  let best=RESULTS[0];
+  RESULTS.forEach(r=>{ if(Math.abs(r.L-L)<Math.abs(best.L-L)) best=r; });
+  syncLumInputs(best.L); drawLumPlot();
+});
+
+document.getElementById('runFit').onclick=runFit;
+
+document.getElementById('redraw').onclick=drawAll;
+let CURVE_ON=false, PEAK_ON=false;
+document.getElementById('peakToggle').onclick=function(){
+  PEAK_ON=!PEAK_ON;
+  this.className=PEAK_ON?'on':'off';
+  this.textContent=PEAK_ON?'On':'Off';
+  if(RESULTS.length) drawAll();
+};
+document.getElementById('curveToggle').onclick=function(){
+  CURVE_ON=!CURVE_ON;
+  this.className=CURVE_ON?'on':'off';
+  this.textContent=CURVE_ON?'On':'Off';
+  if(RESULTS.length) drawAll();
+};
+const reDraw=()=>{ if(inCmp()) renderCompare(); else drawAll(); };
+['styleMode','peakLabel','axLang','legPos','bandShow','showReps'].forEach(id=>document.getElementById(id).addEventListener('change',reDraw));
+['bandF','bandHi','bandLo'].forEach(id=>document.getElementById(id).addEventListener('input',reDraw));
+['fsize','symsize'].forEach(id=>document.getElementById(id).addEventListener('input',reDraw));
+['regRound','lumDir','showMeas'].forEach(id=>
+  document.getElementById(id).addEventListener('change',()=>{
+    if(inCmp()){ renderCompare(); return; }
+    drawPeakPlots(); drawLumPlot(); }));
+
+
+
+let CMPROWS=[];
+function measPeak(r){
+  let bi=0; for(let i=1;i<r.y.length;i++) if(r.y[i]>r.y[bi]) bi=i;
+  return {f:r.u[bi], S:r.y[bi]};
+}
+function fmt(v,d){ return isFinite(v)? v.toFixed(d) : '—'; }
+function seTag(v){ return isFinite(v)? ` <span style="color:var(--ink3)">(${(v*100).toFixed(0)}%)</span>` : ''; }
+function sg(v){ return (v>=0?'+':'')+fmt(v,1); }
+function signTag(e){
+  const pos=e.filter(v=>v>0).length, neg=e.filter(v=>v<0).length;
+  if(e.length>=3 && (pos===0||neg===0))
+    return `<span style="color:var(--warn);font-weight:700">all ${neg===0?'positive':'negative'}</span>`;
+  return '<span style="color:var(--ink3)">mixed</span>';
+}
+
+function renderCompare(){
+  const gmap={}; GLOBRES.forEach(g=>gmap[g.L]=g);
+  const P=PERRES.filter(r=>gmap[r.L]).slice().sort((a,b)=>b.L-a.L);
+  if(!P.length){ CMPROWS=[]; return; }
+  const G=P.map(r=>gmap[r.L]), g0=G[0], C=CONST;
+
+  const nPts=P.reduce((a,r)=>a+r.n,0), nP=P.length*3;
+  document.getElementById('cmpHead').innerHTML =
+      `${nPts} measured points · ${P.length} luminance conditions · `
+    + `${C.shape==='rect'?`X₀ = ${C.X0} deg, Y₀ = ${C.Y0} deg (rectangle → X₀·Y₀ = ${C.Xsq.toFixed(4)})`:`X₀ = ${C.X0} deg (${C.shape==='circle'?'circle → (π/4)X₀² = '+C.Xsq.toFixed(4):'square → X₀² = '+C.Xsq.toFixed(4)})`}`
+    + ` · ${C.binoc?'binocular':'monocular (÷√2)'}<br>`
+    + `<b>Per-luminance fit</b> — ${nP} parameters, degrees of freedom ${nPts-nP}, pooled R² = <b>${fmt(PERPOOL,4)}</b><br>`
+    + `<b>Global fit</b> — 3 parameters, degrees of freedom ${nPts-3}, pooled R² = <b>${fmt(GLOBPOOL,4)}</b>`;
+
+  
+  let h='<thead><tr><th>Fit</th><th>Luminance L (cd/m²)</th>'
+      + '<th>σ₀ (arcmin)</th><th>η (%)</th><th>k</th></tr></thead><tbody>';
+  P.forEach(r=>{
+    h+=`<tr><td>Per-luminance fit</td><td>${r.L}</td>`
+     + `<td>${fmt(r.s0,3)}${seTag(r.relSE[0])}</td>`
+     + `<td>${fmt(r.eta*100,3)}${seTag(r.relSE[1])}</td>`
+     + `<td>${fmt(r.k,3)}${seTag(r.relSE[2])}</td></tr>`;
+  });
+  h+=`<tr style="background:var(--accent-bg)"><td><b>Global fit</b></td><td>All (common)</td>`
+   + `<td><b>${fmt(g0.s0,3)}</b>${seTag(g0.relSE[0])}</td>`
+   + `<td><b>${fmt(g0.eta*100,3)}</b>${seTag(g0.relSE[1])}</td>`
+   + `<td><b>${fmt(g0.k,3)}</b>${seTag(g0.relSE[2])}</td></tr>`;
+  document.getElementById('cmpParam').innerHTML=h+'</tbody>';
+
+  
+  h='<thead><tr><th rowspan="2">Luminance L<br>(cd/m²)</th><th rowspan="2">Measured peak S</th>'
+   + '<th colspan="4" style="background:var(--line2)">Per-luminance fit</th>'
+   + '<th colspan="4" style="background:var(--accent-bg)">Global fit</th></tr>'
+   + '<tr><th>R²</th><th>RMSE</th><th>f<sub>p</sub></th><th>S<sub>p</sub> (Δ)</th>'
+   + '<th>R²</th><th>RMSE</th><th>f<sub>p</sub></th><th>S<sub>p</sub> (Δ)</th></tr></thead><tbody>';
+  CMPROWS=[];
+  P.forEach((r,i)=>{
+    const g=G[i], m=measPeak(r), dP=r.peak.S-m.S, dG=g.peak.S-m.S;
+    const worse=Math.abs(dG)>Math.abs(dP)+1e-9;
+    const drop=isFinite(r.R2)&&isFinite(g.R2)&&(r.R2-g.R2)>0.05;
+    h+=`<tr><td>${r.L}</td><td>${fmt(m.S,1)}</td>`
+     + `<td>${fmt(r.R2,4)}</td><td>${fmt(r.rmse,2)}</td><td>${fmt(r.peak.f,2)}</td>`
+     + `<td>${fmt(r.peak.S,1)} <span style="color:var(--ink3)">(${sg(dP)})</span></td>`
+     + `<td${drop?' style="color:var(--warn);font-weight:700"':''}>${fmt(g.R2,4)}</td>`
+     + `<td>${fmt(g.rmse,2)}</td><td>${fmt(g.peak.f,2)}</td>`
+     + `<td${worse?' style="color:var(--warn);font-weight:700"':''}>${fmt(g.peak.S,1)} (${sg(dG)})</td></tr>`;
+    CMPROWS.push([r.L,m.S,r.R2,r.rmse,r.peak.f,r.peak.S,dP,g.R2,g.rmse,g.peak.f,g.peak.S,dG]);
+  });
+  document.getElementById('cmpFit').innerHTML=h+'</tbody>';
+
+  
+  const U=P[0].u;
+  h='<thead><tr><th>Fit</th><th>Luminance L (cd/m²)</th>'
+    + U.map(u=>`<th>${u} cpd</th>`).join('') + '<th>Sign</th></tr></thead><tbody>';
+  const row=(r,tag,hi)=>{
+    const e=r.pred.map((v,i)=>v-r.y[i]);
+    return `<tr${hi?' style="background:var(--accent-bg)"':''}><td>${tag}</td><td>${r.L}</td>`
+      + e.map(v=>`<td>${sg(v)}</td>`).join('') + `<td>${signTag(e)}</td></tr>`;
+  };
+  P.forEach((r,i)=>{ h+=row(r,'Per luminance',false); h+=row(G[i],'Global',true); });
+  document.getElementById('cmpResid').innerHTML=h+'</tbody>';
+
+  drawComparePlots(P,G);
+  renderSummary(P,G,drawComparePeaks(P,G));
+}
+
+
+function drawComparePlots(P,G){
+  const box=document.getElementById('cmpPlots'); box.innerHTML='';
+  const LB=currentLabels();
+  const opt={xmin:+document.getElementById('xmin').value, xmax:+document.getElementById('xmax').value,
+             ymin:+document.getElementById('ymin').value, ymax:+document.getElementById('ymax').value,
+             bw:document.getElementById('styleMode').value==='bw',
+             peakLabel:false, legend:true, xlabel:LB.x1, ylabel:LB.y1,
+             fs:curFontSize(), sym:curSymSize(),
+             legendPos:document.getElementById('legPos').value,
+             band:currentBand(), small:true};
+  const letters='abcdefghijklmnopqrstuvwxyz';
+  P.forEach((r,i)=>{
+    const g=G[i], id='cmpPlot'+i;
+    const d=document.createElement('div'); d.className='plotbox';
+    d.innerHTML=`<div class="cap">(${letters[i]||i}) ${r.L} cd/m² — peaks: per luminance (${r.peak.f.toFixed(2)}, ${r.peak.S.toFixed(1)}) · global (${g.peak.f.toFixed(2)}, ${g.peak.S.toFixed(1)})</div>`
+      + `<svg id="${id}" viewBox="0 0 400 300"></svg>`
+      + `<div class="row" style="padding:4px 6px">
+           <button class="mini" data-dl="${id}" data-fmt="svg">SVG</button>
+           <button class="mini" data-dl="${id}" data-fmt="png">PNG</button></div>`;
+    box.appendChild(d);
+    const ccP={d:r.d,E:r.E}, ccG={d:g.d,E:g.E};
+    drawPlot(document.getElementById(id), [
+      {label:'Per-luminance fit', symIdx:4, pts:r.u.map((u,j)=>({x:u,y:r.y[j]})),
+       curve:u=>csf(u,r.s0,r.eta,r.k,CONST,ccP), peak:r.peak},
+      {label:'Global fit', symIdx:4, pts:[], dash:true,
+       curve:u=>csf(u,g.s0,g.eta,g.k,CONST,ccG), peak:g.peak}
+    ], Object.assign({}, opt, {legendItems:[
+      {label:'Clinical results', symIdx:4},
+      {label:`Per-luminance fit (R² = ${isFinite(r.R2)?r.R2.toFixed(4):'—'})`, symIdx:4, line:'solid'},
+      {label:`Global fit (R² = ${isFinite(g.R2)?g.R2.toFixed(4):'—'})`, symIdx:4, line:'dashed'}
+    ]}));
+  });
+}
+
+
+function drawComparePeaks(P,G){
+  const LB=currentLabels();
+  const round=document.getElementById('regRound').value==='1';
+  const xrev=document.getElementById('lumDir').value==='desc';
+  const xs=P.map(r=>r.L), rd=v=>round? +v.toFixed(1) : v;
+  const meas=P.map(r=>measPeak(r));
+  const SER=[
+    {nm:'Measured peak',   sym:'star',     filled:false, dash:false,
+     f:meas.map(m=>m.f),       S:meas.map(m=>m.S)},
+    {nm:'Per-luminance fit', sym:'circle',   filled:true,  dash:false,
+     f:P.map(r=>rd(r.peak.f)), S:P.map(r=>rd(r.peak.S))},
+    {nm:'Global fit',   sym:'triangle', filled:false, dash:true,
+     f:G.map(r=>rd(r.peak.f)), S:G.map(r=>rd(r.peak.S))}
+  ];
+  const xtop=Math.max(...xs), xmax=xtop*1.03, xticks=niceTicks(0,xtop,6);
+  const REG={};
+  [['f','cmpPkF',LB.y2],['S','cmpPkS',LB.y3]].forEach(([key,svgId,ylab])=>{
+    const vals=[];
+    SER.forEach(t=>{
+      const uq=Array.from(new Set(t[key].map(v=>+v.toFixed(6))));
+      t['nd_'+key]=uq.length;
+      const fit=(xs.length>=3 && uq.length>=3)? fitExpDecay(xs,t[key]) : null;
+      t['fit_'+key]=fit; REG[t.nm+'|'+key]=fit;
+      vals.push(...t[key]);
+      if(fit) for(let i=0;i<=10;i++) vals.push(fit.f(xmax*i/10));
+    });
+    let lo=Math.min(...vals), hi=Math.max(...vals);
+    const pad=(hi-lo)*0.16 || Math.max(hi*0.1,1); lo-=pad; hi+=pad;
+    const series=[], legend=[];
+    SER.forEach(t=>{
+      const fit=t['fit_'+key];
+      if(fit) series.push({pts:[], sym:t.sym, curve:fit.f, dashCurve:t.dash});
+      series.push({pts:xs.map((x,i)=>({x:x,y:t[key][i]})), sym:t.sym, filled:t.filled});
+      legend.push({sym:t.sym, filled:t.filled, label:t.nm});
+    });
+    drawLinPlot(document.getElementById(svgId), series,
+      {xmin:0,xmax:xmax,xticks:xticks,ymin:lo,ymax:hi,xrev:xrev,
+       xlabel:LB.x2,ylabel:ylab,legend:legend,fs:curFontSize(),sym:curSymSize()});
+  });
+  let h='<thead><tr><th>Series</th><th>Regression equation</th><th>Decay constant b</th><th>R²</th></tr></thead><tbody>';
+  [['f','Peak spatial frequency'],['S','Peak contrast sensitivity']].forEach(([key,ttl])=>{
+    h+=`<tr style="background:var(--line2)"><td colspan="4"><b>${ttl}</b></td></tr>`;
+    SER.forEach(t=>{
+      const q=REG[t.nm+'|'+key];
+      if(!q){
+        h+=`<tr><td>${t.nm}</td><td colspan="3" style="color:var(--warn)">`
+         + (t['nd_'+key]<3 ? `Only ${t['nd_'+key]} distinct values, so a 3-parameter regression equation cannot be determined.`
+                           : 'Not enough points for regression.') + '</td></tr>'; return; }
+      const hi=(t.nm==='Global fit');
+      h+=`<tr><td>${t.nm}</td>`
+       + `<td>${q.a<0?'−':''}${Math.abs(q.a).toFixed(3)}·e<sup>−L/${q.b.toFixed(2)}</sup> ${q.c<0?'−':'+'} ${Math.abs(q.c).toFixed(3)}</td>`
+       + `<td${hi?' style="color:var(--warn);font-weight:700"':''}>${q.b.toFixed(2)}</td>`
+       + `<td>${q.r2.toFixed(4)}</td></tr>`;
+    });
+  });
+  document.getElementById('cmpReg').innerHTML=h+'</tbody>';
+  return REG;
+}
+
+
+function renderSummary(P,G,REG){
+  const meas=P.map(r=>measPeak(r));
+  const maxd=a=>a.reduce((m,v)=>Math.abs(v)>Math.abs(m)?v:m,0);
+  const dP=P.map((r,i)=>r.peak.S-meas[i].S), dG=G.map((g,i)=>g.peak.S-meas[i].S);
+  const worstP=P.reduce((m,r)=>(isFinite(r.R2)&&r.R2<m.R2)?r:m,P[0]);
+  const worstG=G.reduce((m,r)=>(isFinite(r.R2)&&r.R2<m.R2)?r:m,G[0]);
+  const same=r=>{const e=r.pred.map((v,i)=>v-r.y[i]);
+                 return e.length>=3 && (e.every(v=>v>0)||e.every(v=>v<0));};
+  const nP=P.filter(same).length, nG=G.filter(same).length;
+  const decM=meas[0].S-meas[meas.length-1].S;
+  const decP=P[0].peak.S-P[P.length-1].peak.S;
+  const decG=G[0].peak.S-G[G.length-1].peak.S;
+  const bM=REG['Measured peak|S'], bP=REG['Per-luminance fit|S'], bG=REG['Global fit|S'];
+  const W=v=>`<span style="color:var(--warn);font-weight:700">${v}</span>`;
+  let h='<thead><tr><th>Item</th><th>Per-luminance fit</th><th>Global fit</th><th>Clinical results</th></tr></thead><tbody>';
+  const r=(a,b,c,d)=>{ h+=`<tr><td style="text-align:left">${a}</td><td>${b}</td><td>${c}</td><td>${d}</td></tr>`; };
+  r('Number of parameters', P.length*3, 3, '—');
+  r('Pooled R²', fmt(PERPOOL,4), fmt(GLOBPOOL,4), '—');
+  r('Lowest R²', `${fmt(worstP.R2,4)} (${worstP.L} cd/m²)`,
+     W(`${fmt(worstG.R2,4)} (${worstG.L} cd/m²)`), '—');
+  r('Luminances with all residuals of the same sign', `${nP} / ${P.length}`,
+     nG>nP? W(`${nG} / ${G.length}`) : `${nG} / ${G.length}`, '—');
+  r('Maximum error in peak contrast sensitivity |Δ|', fmt(Math.abs(maxd(dP)),1), W(fmt(Math.abs(maxd(dG)),1)), '—');
+  r(`Decrease in peak contrast sensitivity (${P[0].L} → ${P[P.length-1].L} cd/m²)`,
+     fmt(decP,1), W(fmt(decG,1)), fmt(decM,1));
+  if(bM&&bP&&bG) r('Decay constant b', fmt(bP.b,2), W(fmt(bG.b,2)), fmt(bM.b,2));
+  document.getElementById('cmpSum').innerHTML=h+'</tbody>';
+}
+
+function compareTSV(){
+  const head=['L(cd/m2)','meas_Sp','per_R2','per_RMSE','per_fp','per_Sp','per_dSp',
+              'glob_R2','glob_RMSE','glob_fp','glob_Sp','glob_dSp'];
+  const lines=[head.join('\t')];
+  CMPROWS.forEach(v=>lines.push([v[0],v[1].toFixed(2),v[2].toFixed(4),v[3].toFixed(3),
+    v[4].toFixed(3),v[5].toFixed(2),v[6].toFixed(2),v[7].toFixed(4),v[8].toFixed(3),
+    v[9].toFixed(3),v[10].toFixed(2),v[11].toFixed(2)].join('\t')));
+  return lines.join('\n');
+}
+document.getElementById('cmpCopy').onclick=()=>{
+  navigator.clipboard.writeText(compareTSV()).then(
+    ()=>document.getElementById('status').textContent='Comparison table copied.',
+    ()=>document.getElementById('status').textContent='Cannot copy. Download the CSV instead.');
+};
+document.getElementById('cmpCsv').onclick=()=>{
+  const blob=new Blob(['﻿'+compareTSV().replace(/\t/g,',')],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download='barten_compare.csv'; a.click();
+};
+function inCmp(){ return document.getElementById('cmpView').style.display!=='none'; }
+
+
+renderTable(); syncX0();
+</script>
+</div>
+
+<script>
+
+(function(){
+  const DESC={
+    '1':'Contrast sensitivity function of Barten (1999) and symbols',
+    '2':'T, X_max, N_max, Φ₀, u₀, C_ab, p, field size',
+    '3':'Spatial frequency and contrast sensitivity table per luminance (default: Lee et al. 2012)',
+    '4':'Fitting and fixing parameters',
+    'n5':'σ₀, η, k, relative standard errors, R², peak table',
+    'n6':'Contrast sensitivity function graphs per luminance and display settings',
+    'n7':'Regression of peak spatial frequency and peak contrast sensitivity on luminance',
+    'n8':'Curves at unmeasured luminances by parameter interpolation',
+    'c5':'Parameters, R² and peaks of the two methods',
+    'c6':'Comparison graphs: solid (per luminance), dashed (global)',
+    'c7':'Measured, per-luminance and global peaks in one graph',
+    'c8':'Comparison summary and judgment'
+  };
+  const wrap=document.querySelector('.wrap');
+  const h1=wrap.querySelector('h1'), sub=wrap.querySelector('.sub');
+  const normView=document.getElementById('normView'), cmpView=document.getElementById('cmpView');
+
+  
+  function wrapCards(container, prefix){
+    const cards=[...container.children].filter(e=>e.classList&&e.classList.contains('card'));
+    const panes=[];
+    cards.forEach(card=>{
+      const h2=card.querySelector(':scope > h2'); if(!h2) return;
+      const num=(h2.textContent.match(/^\s*(\d+)\./)||[])[1]; if(!num) return;
+      const key=prefix+num;
+      const sec=document.createElement('section'); sec.className='pane'; sec.dataset.key=key;
+      card.parentNode.insertBefore(sec,card); sec.appendChild(card);
+      const ph=document.createElement('div'); ph.className='ph';
+      ph.textContent='Shown after pressing [Run fit] in 4. Fitting.'; ph.style.display='none'; sec.appendChild(ph);
+      panes.push({key,num,title:h2.textContent.trim(),card,sec});
+    });
+    return panes;
+  }
+  const P0=wrapCards(wrap,'');          // 1~4
+  const PN=wrapCards(normView,'n');     
+  const PC=wrapCards(cmpView,'c');      
+  const ALL=[...P0,...PN,...PC];
+
+  
+  const main=document.createElement('main'); main.className='content';
+  [...wrap.children].forEach(ch=>{ if(ch!==h1&&ch!==sub) main.appendChild(ch); });
+  const nav=document.createElement('nav'); nav.className='side';
+  nav.appendChild(h1); nav.appendChild(sub);
+  const mode=document.createElement('div'); mode.className='mode'; nav.appendChild(mode);
+  const list=document.createElement('div'); nav.appendChild(list);
+  wrap.appendChild(nav); wrap.appendChild(main);
+
+  let active='1';
+  function inCmpMode(){ return cmpView.style.display!=='none'; }
+  function cardHidden(p){ return p.card.style.display==='none'; }
+  function visiblePanes(){ return [...P0, ...(inCmpMode()?PC:PN)]; }
+
+  function buildNav(){
+    list.innerHTML='';
+    mode.style.display = inCmpMode()? 'block':'none';
+    mode.textContent='Comparison view: sections 5–8 show per luminance vs global.';
+    visiblePanes().forEach(p=>{
+      const b=document.createElement('button'); b.type='button';
+      b.className='nav-item'+(p.key===active?' active':'')+(cardHidden(p)?' off':'');
+      b.innerHTML='<span class="t">'+p.title+(cardHidden(p)?'<span class="off-tag">shown after fitting</span>':'')+'</span>'
+                 +'<span class="d">'+(DESC[p.key]||'')+'</span>';
+      b.onclick=()=>activate(p.key);
+      list.appendChild(b);
+    });
+  }
+  function activate(key){
+    active=key;
+    ALL.forEach(p=>{
+      const on=(p.key===key);
+      p.sec.classList.toggle('active',on);
+      p.sec.querySelector('.ph').style.display=(on&&cardHidden(p))?'block':'none';
+    });
+    buildNav();
+    main.scrollTop=0; window.scrollTo(0,0);
+  }
+
+  
+  const btn=document.getElementById('runFit'); const orig=btn.onclick;
+  btn.onclick=function(e){
+    orig&&orig.call(this,e);
+    const key=inCmpMode()?'c5':'n5';
+    const p=ALL.find(x=>x.key===key);
+    if(p&&!cardHidden(p)) activate(key); else buildNav();
+  };
+  
+  const mo=new MutationObserver(()=>buildNav());
+  ALL.forEach(p=>mo.observe(p.card,{attributes:true,attributeFilter:['style']}));
+  mo.observe(cmpView,{attributes:true,attributeFilter:['style']});
+
+  activate('1');
+})();
+</script>
+</body>
+</html>

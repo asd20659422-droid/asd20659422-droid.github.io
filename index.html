@@ -169,14 +169,36 @@
     main.content{padding:18px 16px 60px}
   }
 </style>
+<style>
+  /* ── 이용 안내 상자 ───────────────────────────────────── */
+  .usebox{background:#fff;border-bottom:2px solid var(--accent);padding:12px 24px 10px;font-size:13.5px;line-height:1.55;color:var(--ink)}
+  .usebox .ubh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:4px}
+  .usebox .ubh b{font-size:14.5px;color:var(--accent)}
+  .usebox .ubh a.lang{font-size:13px;font-weight:600;color:var(--accent);border:1px solid var(--accent);border-radius:6px;padding:1px 10px;text-decoration:none}
+  .usebox .ubody{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 32px}
+  .usebox p{margin:0 0 6px}
+  .usebox a{color:var(--accent);white-space:nowrap}
+  @media (max-width:900px){ .usebox{padding:12px 16px 8px} .usebox .ubody{grid-template-columns:1fr} }
+</style>
 </head>
 <body>
+<div class="usebox" id="useNotice">
+  <div class="ubh"><b>이용 안내</b><a class="lang" href="https://asd20659422-droid.github.io/en.html" lang="en">English</a></div>
+  <div class="ubody">
+    <div>
+      <p>이 프로그램은 연구 목적으로 무상 제공합니다.<br>설치 없이 웹 브라우저에서 실행됩니다.</p>
+    </div>
+    <div>
+      <p>연구에 사용한 경우 다음 학위논문을 인용하여 주십시오.<br>김민석. Barten 모델을 이용한 대비감도 임상결과의 정점 분석. 건양대학교 일반대학원 박사학위논문, 2027.</p>
+      <p>문의: 김민석 · ORCID <a href="https://orcid.org/0009-0001-3167-6930">https://orcid.org/0009-0001-3167-6930</a> · <a href="mailto:eyedear-ms@naver.com">eyedear-ms@naver.com</a></p>
+    </div>
+  </div>
+</div>
 <div class="wrap">
 
 <h1>Barten 모델 대비감도함수 맞춤 프로그램</h1>
 <p class="sub">고정상수를 입력하고 휘도별 대비감도 임상결과를 넣으면 σ<sub>0</sub>, η, k 세 매개변수를 맞춤하여
 대비감도함수와 정점(peak)을 그립니다.</p>
-<p class="note" id="useNotice">이 프로그램은 연구 목적으로 무상 제공합니다. 연구에 사용한 경우 다음 학위논문을 인용하여 주십시오.<br>김민석. Barten 모델을 이용한 대비감도 임상결과의 정점 분석. 건양대학교 일반대학원 박사학위논문, 2027.</p>
 
 <!-- ── 1. 모델식 ───────────────────────────────────────────── -->
 <div class="card">
@@ -297,23 +319,9 @@
 <!-- ── 4. 맞춤 실행 ────────────────────────────────────────── -->
 <div class="card">
   <h2>4. 맞춤</h2>
-  <p class="hint">Levenberg–Marquardt로 σ<sub>0</sub>, η, k를 맞춤합니다.
-    휘도별 매개변수를 고르면 나머지는 전체 휘도의 측정점을 한 번에 써서 하나의 값으로 정합니다.
-    항목 뒤의 ◎ 적합 / × 부적합 표시는 <b>현재 입력한 자료</b>로 여덟 방식을 맞춘 뒤, 기준(모두 휘도별)에 견주어 잃는 것이 있는지를 아래 비교표의 규칙으로 계산한 것입니다.
-    자료나 고정상수를 바꾸면 표시가 지워지고, [여덟 방식 모두 맞춤하여 비교]를 다시 실행하면 새로 계산됩니다.</p>
+  <p class="hint">Levenberg–Marquardt 방법으로 휘도마다 σ<sub>0</sub>, η, k를 맞춤합니다.</p>
   <div class="grid g4" style="margin-bottom:14px">
-    <label class="f" style="grid-column:span 2">휘도별 매개변수 <span class="u">(나머지는 전체 휘도에 공통)</span>
-      <select id="fitScope">
-        <option value="p_sek" selected>σ₀, η, k — 모두 휘도별 (기준)</option>
-        <option value="p_ek">η, k — σ₀ 공통</option>
-        <option value="p_sk">σ₀, k — η 공통</option>
-        <option value="p_se">σ₀, η — k 공통</option>
-        <option value="p_k">k — σ₀·η 공통</option>
-        <option value="p_e">η — σ₀·k 공통</option>
-        <option value="p_s">σ₀ — η·k 공통</option>
-        <option value="p_none">없음 — σ₀·η·k 모두 공통 (전역 맞춤)</option>
-      </select>
-      <span id="scopeBadge" class="badge"></span></label>
+    <input type="hidden" id="fitScope" value="p_sek">
     <label class="f">잔차 기준
       <select id="residMode">
         <option value="lin" selected>선형 (S의 차)</option>
@@ -328,32 +336,13 @@
       <label class="f" style="width:250px"><input type="checkbox" id="fx_eta"> η를 고정 <span class="u">(%)</span><input type="number" id="fx_etav" value="3" step="0.001" min="0"></label>
       <label class="f" style="width:250px"><input type="checkbox" id="fx_s0"> σ₀를 고정 <span class="u">(arcmin)</span><input type="number" id="fx_s0v" value="0.620" step="0.001" min="0"></label>
     </div>
-    <p class="note" style="margin-top:8px">고정한 매개변수는 맞춤에서 빠지고 위 선택과 무관하게 이 값으로 계산됩니다. η 기본값 3 %는 Barten(1999) p.37의 대표값이고, σ₀ 기본값 0.620 arcmin은 Lee 등(2012)의 자료를 σ₀·η 공통, k 휘도별로 맞춘 값입니다(같은 맞춤의 η는 0.445 %).
+    <p class="note" style="margin-top:8px">고정한 매개변수는 맞춤에서 빠지고 이 값으로 계산됩니다. η 기본값 3 %는 Barten(1999) p.37의 대표값이고, σ₀ 기본값 0.620 arcmin은 Lee 등(2012)의 자료를 σ₀·η 공통, k 휘도별로 맞춘 값입니다(같은 맞춤의 η는 0.445 %).
       CSV-1000처럼 1.5 cpd가 없는 4점 자료는 저주파 정보가 부족해 η가 정해지지 않으므로(맞춤에서 η → ∞) η를 고정해야 하며, 이때 σ₀·k 두 개를 4점으로 맞춥니다(자유도 2).</p>
   </fieldset>
   <div class="row"><button id="runFit" class="primary">맞춤 실행</button>
     <span id="status" style="color:var(--ink3);font-size:12.5px"></span></div>
   <div class="warnbox" id="warnbox"></div>
 
-  <h3 style="font-size:13.5px;margin:22px 0 6px;padding-top:16px;border-top:1px solid var(--line)">여덟 가지 맞춤 방식 비교표</h3>
-<p class="hint">현재의 고정상수·임상결과·초기값·잔차 기준으로 여덟 방식을 모두 맞춤하여 한 표에 놓습니다.
-    수정 R²는 클수록, AICc는 작을수록 좋습니다(둘 다 매개변수 수를 벌점으로 넣은 지표). 각 열의 가장 좋은 값은 진한 남색 글씨와 옅은 파란 바탕으로 표시합니다(빨강은 부적합 행에만 씀).</p>
-  <fieldset style="margin-bottom:12px"><legend>판정 규칙 — 기준(σ₀·η·k 모두 휘도별)에 견주어 잃는 것이 있는가</legend>
-    <div class="row">
-      <label class="f" style="width:300px">① 잔차 부호 검사
-        <select id="vr_sign"><option value="1" selected>기준에 없던 '부호 모두 같은 휘도'가 생기면 부적합</option><option value="0">쓰지 않음</option></select></label>
-      <label class="f" style="width:230px">② 가장 낮은 휘도별 R²의 하락 허용치<input type="number" id="vr_r2" value="0.05" step="0.01" min="0" max="1"></label>
-      <label class="f" style="width:250px">③ 정점 오차의 증가 허용치 <span class="u">(%p, 임상 정점 대비)</span><input type="number" id="vr_pk" value="5" step="0.5" min="0"></label>
-    </div>
-    <p class="note" style="margin-top:8px">기준은 매개변수를 모두 휘도별로 맞춘 방식(가장 자유로운 맞춤)입니다. 다른 방식이 기준보다 최저 R²가 허용치 이상 떨어지거나, 정점 오차가 허용치 이상 커지거나, 기준에 없던 계통 편향(한 휘도의 잔차 부호가 모두 같음)이 생기면 <b>부적합</b>, 그렇지 않으면 <b>적합</b>입니다.
-      적합 가운데 수정 R²가 가장 높은 방식에 ★(권장)를 붙입니다. 기준 자체의 적합도(최저 R²·정점 오차)는 표 위 상태줄에 따로 적으며, 그 값이 낮으면 방식의 문제가 아니라 자료와 모델의 문제입니다.</p>
-  </fieldset>
-  <div class="row" style="margin-bottom:12px"><button id="runAll" class="primary">여덟 방식 모두 맞춤하여 비교</button>
-    <button id="allCsv" class="mini">CSV 내려받기</button>
-    <span id="allStatus" style="color:var(--ink3);font-size:12.5px"></span></div>
-  <div class="tblwrap"><table id="allTable" class="cmp"></table></div>
-  <p class="note">정점 오차 |Δ|는 각 휘도에서 모델 정점대비감도와 임상 정점의 차이 가운데 가장 큰 값이고, 괄호는 그 휘도의 임상 정점에 대한 비율입니다.
-    자유도는 측정점 수 − 매개변수 수입니다. 수정 R²와 AICc는 매개변수 수에 벌점을 주므로 매개변수가 적은 방식에 유리한 참고 지표이며, 판정에는 쓰지 않습니다.</p>
 </div>
 
 <div id="normView">
@@ -1117,7 +1106,7 @@ function applyPreset(key){
     document.getElementById('c_X0').value=String(P.x0);
     if(P.y0) document.getElementById('c_Y0').value=String(P.y0);
     syncX0(); presetSetX0=true;
-    x0msg='<br><b>X₀</b> 원문의 시표 크기에 따라 '+P.x0+'°('+((P.shape||'circle')==='circle'?'원형':'직사각형')+' 시야)로 바꾸었습니다.';
+    x0msg='<br><b>X₀</b> 위 조건에 적은 시표 크기에 따라 '+P.x0+'°('+((P.shape||'circle')==='circle'?'원형':'직사각형')+' 시야)로 바꾸었습니다.';
   } else {
     if(presetSetX0){   // 앞서 예시 자료가 바꾼 X0를 기본값(Lee 등 2012, 9 cm·300 cm)으로 되돌림
       ['c_h','c_v','c_D','c_X0','c_Y0','c_shape'].forEach(id=>document.getElementById(id).value=DEFAULT_CONST[id]);
@@ -2404,137 +2393,8 @@ document.getElementById('cmpCsv').onclick=()=>{
 };
 function inCmp(){ return document.getElementById('cmpView').style.display!=='none'; }
 
-/* 9. 여덟 방식 비교 */
-let ALLROWS=[];
-function runAllMethods(){
-  const C=readConstants(), F=getFreqs();
-  const init={s0:+document.getElementById('i_s0').value, eta:+document.getElementById('i_eta').value, k:+document.getElementById('i_k').value};
-  const logResid=document.getElementById('residMode').value==='log';
-  const conds=buildConds(3);
-  const nPts=conds.reduce((a,c)=>a+c.u.length,0);
-  if(conds.length<2){ ALLROWS=[]; document.getElementById('allTable').innerHTML='';
-    document.getElementById('allStatus').textContent='휘도 조건이 1개이면 여덟 방식은 모두 같은 맞춤이 되므로 비교하지 않습니다. 이 표는 여러 휘도 사이에서 매개변수를 어떻게 나눌지 견주는 용도입니다.';
-    updateScopeMarks(); return; }
-  if(nPts<8){ document.getElementById('allStatus').textContent='측정점이 8개 이상이어야 합니다.'; return; }
-  ALLROWS=[];
-  Object.keys(METHODS).forEach(key=>{
-    const M=METHODS[key], res=fitMethod(key,conds,C,init,logResid), p=res.nParams;
-    const pool=pooledR2(res), adj=adjR2(pool,nPts,p), ai=aicc(res,p);
-    let worst=res[0]; res.forEach(r=>{ if(isFinite(r.R2)&&r.R2<worst.R2) worst=r; });
-    attachGroupInfo(res, conds);
-    let maxd=0, maxRel=0, maxdL=res[0].L;
-    res.forEach(r=>{ const m=clinicalPeak(r).S; const d=r.peak.S-m;
-      if(Math.abs(d)>Math.abs(maxd)){ maxd=d; maxRel=Math.abs(d)/m; maxdL=r.L; } });
-    // 잔차 부호가 모두 같은 휘도 (측정점 3개 이상)
-    const signL=res.filter(r=>{ const e=r.pred.map((v,i)=>v-r.y[i]); return e.length>=3&&(e.every(v=>v>0)||e.every(v=>v<0)); }).map(r=>r.L);
-    const sse=res.reduce((a,r)=>a+r.pred.reduce((b,v,i)=>b+Math.pow(v-r.y[i],2),0),0);
-    ALLROWS.push({key,M,p,dof:nPts-p,pool,adj,ai,rmse:Math.sqrt(sse/(nPts-p)),worstR2:worst.R2,worstL:worst.L,maxd,maxRel,maxdL,signL,
-      s0:res.map(r=>r.s0), eta:res.map(r=>r.eta), k:res.map(r=>r.k), Ls:res.map(r=>r.L)});
-  });
-  ALLINFO={nPts,nL:conds.length};
-  renderAllTable();
-}
-let ALLINFO=null;
-/* 판정 규칙: ① 잔차 부호 ② 최저 R² ③ 정점 오차 — 모두 현재 자료의 계산값에서 */
-function applyVerdicts(){
-  const useSign=document.getElementById('vr_sign').value==='1';
-  const dR2=+document.getElementById('vr_r2').value, dPk=+document.getElementById('vr_pk').value/100;
-  const base=ALLROWS.find(r=>r.key==='p_sek')||ALLROWS[0];
-  ALLROWS.forEach(r=>{
-    r.fail=[]; r.star=''; r.isBase=(r===base);
-    if(r.isBase){ r.pass=true; r.verdict='기준'; return; }
-    const newSign=r.signL.filter(L=>!base.signL.includes(L));
-    if(useSign&&newSign.length) r.fail.push(`기준에 없던 계통 편향 (${newSign.join(', ')} cd/m²)`);
-    if(base.worstR2-r.worstR2>dR2) r.fail.push(`최저 R² ${fmt(r.worstR2,3)} — 기준 ${fmt(base.worstR2,3)}보다 ${fmt(base.worstR2-r.worstR2,3)} 하락`);
-    if(r.maxRel-base.maxRel>dPk) r.fail.push(`정점 오차 ${(r.maxRel*100).toFixed(1)} % — 기준 ${(base.maxRel*100).toFixed(1)} %보다 ${((r.maxRel-base.maxRel)*100).toFixed(1)} %p 증가`);
-    r.pass=r.fail.length===0; r.verdict=r.pass?'적합':'부적합';
-  });
-  const ok=ALLROWS.filter(r=>r.pass);
-  if(ok.length){ const bestAdj=ok.reduce((m,r)=>r.adj>m.adj?r:m,ok[0]); bestAdj.star='★'; }
-}
-function renderAllTable(){
-  if(!ALLROWS.length) return;
-  applyVerdicts();
-  const nPts=ALLINFO.nPts;
-  const best={pool:Math.max(...ALLROWS.map(r=>r.pool)), adj:Math.max(...ALLROWS.map(r=>r.adj)), ai:Math.min(...ALLROWS.map(r=>r.ai)),
-              rmse:Math.min(...ALLROWS.map(r=>r.rmse)), worstR2:Math.max(...ALLROWS.map(r=>r.worstR2)), maxd:Math.min(...ALLROWS.map(r=>Math.abs(r.maxd)))};
-  const bc=(v,b,tol)=>Math.abs(v-b)<=tol?' class="best"':'';
-  let h='<thead><tr><th>휘도별 매개변수</th><th>공통 매개변수</th><th>매개변수 수</th><th>자유도</th>'
-       +'<th>전체 R²</th><th>수정 R²</th><th>RMSE</th><th>AICc</th><th>가장 낮은 R² (휘도)</th><th>정점 최대 오차 |Δ| (%)</th><th>잔차 부호<br>모두 같은 휘도</th><th>판정</th></tr></thead><tbody>';
-  ALLROWS.forEach(r=>{
-    const cls=r.isBase?'base':(r.pass?(r.star?'good':''):'bad');
-    h+=`<tr class="${cls}"><td class="lab">${r.M.per.length?r.M.per.map(n=>PNAME[n]).join(', '):'없음'}</td>`
-     + `<td>${r.M.shared.length?r.M.shared.map(n=>PNAME[n]).join('·'):'없음'}</td><td>${r.p}</td><td>${r.dof}</td>`
-     + `<td${bc(r.pool,best.pool,1e-9)}>${fmt(r.pool,4)}</td><td${bc(r.adj,best.adj,1e-9)}>${fmt(r.adj,4)}</td>`
-     + `<td${bc(r.rmse,best.rmse,1e-9)}>${fmt(r.rmse,2)}</td><td${bc(r.ai,best.ai,1e-9)}>${fmt(r.ai,1)}</td>`
-     + `<td${bc(r.worstR2,best.worstR2,1e-9)}>${fmt(r.worstR2,4)} (${r.worstL})</td>`
-     + `<td${bc(Math.abs(r.maxd),best.maxd,1e-9)}>${fmt(Math.abs(r.maxd),1)} (${(r.maxRel*100).toFixed(1)} %, ${r.maxdL})</td>`
-     + `<td>${r.signL.length? r.signL.join(', ') : '없음'}</td>`
-     + `<td class="${r.isBase?'':(r.pass?'ok':'no')}" title="${r.fail.join(' / ')}">${r.verdict}${r.star?' '+r.star:''}</td></tr>`;
-  });
-  document.getElementById('allTable').innerHTML=h+'</tbody>';
-  const base=ALLROWS.find(r=>r.isBase);
-  const baseNote = base ? ` 기준(모두 휘도별)의 적합도: 최저 R² ${fmt(base.worstR2,3)} (${base.worstL} cd/m²), 정점 오차 ${(base.maxRel*100).toFixed(1)} %`
-      + (base.worstR2<0.95||base.maxRel>0.05 ? ' — 기준 자체의 적합이 낮으므로 이 자료는 Barten 모델과 잘 맞지 않는 쪽입니다(방식의 문제가 아님).' : ' — 기준 적합 양호.') : '';
-  document.getElementById('allStatus').textContent=`측정점 ${nPts}개, 휘도 조건 ${ALLINFO.nL}개로 여덟 방식을 맞춤하였습니다.`+baseNote+' 부적합 칸에 마우스를 올리면 걸린 검사가 보입니다.';
-  updateScopeMarks();
-}
-['vr_sign','vr_r2','vr_pk'].forEach(id=>document.getElementById(id).addEventListener('input',()=>{ if(ALLROWS.length) renderAllTable(); }));
-/* 4번 선택 항목·표지에 계산된 판정 반영 */
-function updateScopeMarks(){
-  const sel=document.getElementById('fitScope');
-  [...sel.options].forEach(o=>{
-    const base=o.dataset.base||(o.dataset.base=o.textContent); o.textContent=base; o.className='';
-    const r=ALLROWS.find(x=>x.key===o.value); if(!r) return;
-    if(r.isBase){ o.textContent=base+' — 기준'; o.className=''; }
-    else if(r.pass){ o.textContent=base+' ◎ 적합'+(r.star?' '+r.star:''); o.className='optGood'; }
-    else { o.textContent=base+' × 부적합'; o.className='optBad'; }
-  });
-  updateScopeBadge();
-}
-function clearScopeMarks(){
-  if(!ALLROWS.length) return;
-  ALLROWS=[]; const sel=document.getElementById('fitScope');
-  [...sel.options].forEach(o=>{ if(o.dataset.base) o.textContent=o.dataset.base; o.className=''; });
-  document.getElementById('allStatus').textContent='자료 또는 고정상수가 바뀌었습니다. [여덟 방식 모두 맞춤하여 비교]를 다시 실행하면 판정이 갱신됩니다.';
-  document.getElementById('allTable').innerHTML='';
-  updateScopeBadge();
-}
-function updateScopeBadge(){
-  const sel=document.getElementById('fitScope'), bd=document.getElementById('scopeBadge');
-  sel.classList.remove('selGood','selBad'); bd.className='badge';
-  const r=ALLROWS.find(x=>x.key===sel.value);
-  if(!r){ bd.classList.add('mid'); bd.textContent=ALLROWS.length?'판정 없음':'판정 없음 — 휘도가 2개 이상이면 [여덟 방식 모두 맞춤하여 비교]로 현재 자료에서 계산됩니다'; return; }
-  if(r.isBase){ bd.classList.add('mid'); bd.textContent='기준 방식 (모두 휘도별) — 최저 R² '+fmt(r.worstR2,3)+', 정점 오차 '+(r.maxRel*100).toFixed(1)+' %'; return; }
-  if(r.pass){ sel.classList.add('selGood'); bd.classList.add('good');
-    bd.textContent='◎ 적합'+(r.star?' ★ 권장':'')+' — 기준 대비 손실 없음 (최저 R² '+fmt(r.worstR2,3)+', 정점 오차 '+(r.maxRel*100).toFixed(1)+' %)'; }
-  else { sel.classList.add('selBad'); bd.classList.add('bad'); bd.textContent='× 부적합 — '+r.fail.join(' / '); }
-}
-document.getElementById('fitScope').addEventListener('change',updateScopeBadge);
-// 자료·고정상수·초기값·잔차 기준이 바뀌면 판정 표시를 지움
-document.addEventListener('input',e=>{
-  const t=e.target; if(!t||!t.id&&!t.dataset) return;
-  if(t.closest&&(t.closest('#dataTable')||['c_h','c_v','c_D','c_X0','c_Y0','c_T','c_Xmax','c_Nmax','c_Phi0','c_Cab','c_u0','c_p','freqs','i_s0','i_eta','i_k'].includes(t.id))) clearScopeMarks();
-});
-['fx_eta','fx_s0','fx_etav','fx_s0v'].forEach(id=>{ const el=document.getElementById(id); if(el){ el.addEventListener('change',clearScopeMarks); el.addEventListener('input',clearScopeMarks); } });
-['c_shape','c_binoc','residMode'].forEach(id=>{ const el=document.getElementById(id); if(el) el.addEventListener('change',clearScopeMarks); });
-document.querySelectorAll('input[name=x0mode]').forEach(r=>r.addEventListener('change',clearScopeMarks));
-['addRow','fillDemo','clearData','resetConst'].forEach(id=>{ const el=document.getElementById(id); if(el) el.addEventListener('click',clearScopeMarks); });
-document.getElementById('dataTable').addEventListener('click',e=>{ if(e.target.dataset&&e.target.dataset.del!==undefined) clearScopeMarks(); });
-document.getElementById('runAll').onclick=runAllMethods;
-document.getElementById('allCsv').onclick=()=>{
-  if(!ALLROWS.length) return;
-  const head=['per','shared','nParams','dof','R2','adjR2','RMSE','AICc','worstR2','worstL','maxAbsDelta','maxRelDelta_pct','sameSignL','verdict','star'];
-  const lines=[head.join(',')];
-  ALLROWS.forEach(r=>lines.push([r.M.per.map(n=>PNAME[n]).join('+')||'none',r.M.shared.map(n=>PNAME[n]).join('+')||'none',r.p,r.dof,
-    r.pool.toFixed(4),r.adj.toFixed(4),r.rmse.toFixed(3),r.ai.toFixed(2),r.worstR2.toFixed(4),r.worstL,Math.abs(r.maxd).toFixed(2),(r.maxRel*100).toFixed(2),'"'+(r.signL.join(' ')||'none')+'"',r.verdict,r.star].join(',')));
-  const blob=new Blob(['\ufeff'+lines.join('\n')],{type:'text/csv;charset=utf-8'});
-  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='barten_8methods.csv'; a.click();
-};
-
 /* 시작 */
 renderTable(); syncX0();
-setTimeout(()=>{ try{ runAllMethods(); }catch(e){ console.error(e); } updateScopeBadge(); }, 50);
 </script>
 </div>
 
@@ -2545,7 +2405,7 @@ setTimeout(()=>{ try{ runAllMethods(); }catch(e){ console.error(e); } updateScop
     '1':'Barten(1999) 대비감도함수 식과 기호',
     '2':'T, X_max, N_max, Φ₀, u₀, C_ab, p, 시야 크기',
     '3':'휘도별 공간주파수·대비감도 표 (기본값: Lee 등 2012)',
-    '4':'맞출 매개변수(8가지) 선택·맞춤 실행, 여덟 방식 비교표',
+    '4':'맞춤 실행, 매개변수 고정',
     'n5':'σ₀, η, k, 상대표준오차, R², 정점 표',
     'n6':'휘도별 대비감도함수 그래프와 표시 설정',
     'n7':'정점공간주파수·정점대비감도의 휘도 회귀',
