@@ -1,0 +1,2638 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Barten 모델 대비감도함수 맞춤 프로그램</title>
+<style>
+  :root{
+    --ink:#16181d; --ink2:#4a5058; --ink3:#767d87;
+    --line:#d8dbe0; --line2:#eceef1;
+    --bg:#f6f7f9; --card:#ffffff;
+    --accent:#2f5d8a; --accent-bg:#eef3f8;
+    --warn:#8a4b2f;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;
+       font-size:14px;line-height:1.6;color-scheme:light}
+  .wrap{max-width:1180px;margin:0 auto;padding:24px 20px 80px}
+  h1{font-size:20px;margin:0 0 4px}
+  .sub{color:var(--ink3);font-size:13px;margin:0 0 22px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin-bottom:16px}
+  .card > h2{font-size:15px;margin:0 0 4px;letter-spacing:-.2px}
+  .card > .hint{color:var(--ink3);font-size:12.5px;margin:0 0 14px}
+  .grid{display:grid;gap:12px 16px}
+  .g4{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+  label.f{display:block;font-size:12.5px;color:var(--ink2)}
+  label.f > input,label.f > select{margin-top:4px}
+  label.f span.u{color:var(--ink3);font-weight:400}
+  input[type=text],input[type=number],select{
+    border:1px solid var(--line);border-radius:6px;padding:6px 8px;font:inherit;font-size:13px;
+    background:#fff;color:var(--ink);width:100%}
+  input:focus,select:focus{outline:2px solid var(--accent-bg);border-color:var(--accent)}
+  input[readonly]{background:var(--line2);color:var(--ink2)}
+  button{font:inherit;font-size:13px;border-radius:6px;border:1px solid var(--line);
+    background:#fff;color:var(--ink);padding:6px 12px;cursor:pointer}
+  button:hover{background:var(--line2)}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600;padding:8px 18px}
+  button.primary:hover{background:#26496c}
+  button.mini{padding:2px 8px;font-size:12px;color:var(--ink2)}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  table{border-collapse:collapse;width:100%;font-size:13px}
+  th,td{border-bottom:1px solid var(--line2);padding:5px 6px;text-align:right;white-space:nowrap}
+  th{color:var(--ink2);font-weight:600;font-size:12px;border-bottom:1px solid var(--line)}
+  th:first-child,td:first-child{text-align:left}
+  td input{text-align:right;padding:4px 6px}
+  .tblwrap{overflow-x:auto}
+  .note{font-size:12.5px;color:var(--ink3);margin-top:10px}
+  .warnbox{background:#fbf4ef;border:1px solid #e5d3c6;color:var(--warn);
+    border-radius:6px;padding:8px 12px;font-size:12.5px;margin-top:12px;display:none}
+  fieldset{border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:0 0 14px}
+  legend{font-size:12.5px;color:var(--ink2);padding:0 6px;font-weight:600}
+  .radios{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--ink2)}
+  .radios label{display:flex;gap:5px;align-items:center;cursor:pointer}
+  .plots{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px}
+  .plotbox{border:1px solid var(--line);border-radius:8px;background:#fff;padding:8px}
+  .plotbox .cap{font-size:12.5px;color:var(--ink2);padding:2px 6px 6px}
+  /* 6번 그래프: (a)는 왼쪽, 휘도별 그래프는 오른쪽 격자 — 화면 한 장에 들어가게 */
+  .g6bar{margin-bottom:10px;align-items:flex-end;position:relative;gap:8px 12px}
+  .g6bar label.f{font-size:11.5px}
+  .g6bar select,.g6bar input{font-size:12.5px;padding:4px 6px}
+  #curveToggle,#peakToggle{display:block;margin-top:4px;padding:5px 14px;font-weight:600}
+  #g6MoreBtn{display:block;margin-top:4px;padding:5px 10px}
+  #g6More{display:none;position:absolute;right:0;top:100%;z-index:6;background:#fff;border:1px solid var(--line);
+    border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.12);padding:12px 14px;width:min(640px,92vw)}
+  #g6More.open{display:block}
+  .plotLayout{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:10px;height:640px}
+  .plotLayout .pbA{align-self:start}
+  .plotLayout .pbA .svgbox svg{height:auto}
+  .plotLayout .plotbox{display:flex;flex-direction:column;min-height:0;padding:6px;position:relative}
+  .plotLayout .cap{font-size:11.5px;padding:0 4px 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .plotLayout .cap .dl{position:absolute;right:6px;bottom:6px;display:flex;gap:3px;opacity:0;transition:opacity .15s;background:#fff;border-radius:6px;padding:2px}
+  .plotLayout .plotbox:hover .cap .dl{opacity:1}
+  .plotLayout .cap .dl .mini{padding:0 6px;font-size:11px}
+  .plotLayout .svgbox{flex:1;min-height:0;display:flex}
+  .plotLayout .svgbox svg{width:100%;height:100%}
+  .plotLayout .plots{display:grid;gap:8px;min-height:0}
+  .fitbox{height:420px}
+  .fitbox .plotbox{display:flex;flex-direction:column;min-height:0;height:100%;padding:6px;position:relative}
+  .fitbox .cap{font-size:11.5px;padding:0 4px 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fitbox .cap .dl{position:absolute;right:6px;bottom:6px;display:flex;gap:3px;opacity:0;transition:opacity .15s;background:#fff;border-radius:6px;padding:2px}
+  .fitbox .plotbox:hover .cap .dl{opacity:1}
+  .fitbox .svgbox{flex:1;min-height:0;display:flex}
+  .fitbox .svgbox svg{width:100%;height:100%;cursor:zoom-in}
+  .lumSplit{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:12px;margin-top:6px;align-items:start}
+  .lumSide{min-width:0}
+  .lumSide table{font-size:12px}
+  .lumSide th{white-space:normal;line-height:1.3;vertical-align:bottom}
+  @media (max-width:1100px){ .lumSplit{grid-template-columns:1fr} }
+  .fitGrid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .compactTbl td,.compactTbl th{padding:3px 6px}
+  @media (max-width:900px){ .fitbox{height:auto!important} .fitGrid2{grid-template-columns:1fr} .fitbox .svgbox svg{height:auto} }
+  .plotLayout.single{grid-template-columns:1fr}
+  .plotLayout.single .plots{display:none}
+  .plotLayout.single .pbA{align-self:stretch}
+  .plotLayout.single .pbA .svgbox svg{height:100%}
+  #tip{position:fixed;z-index:20;pointer-events:none;background:#fff;color:#000;font-size:25px;line-height:1.4;
+      padding:13px 19px;border:2px solid #16181d;border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.28);display:none;white-space:nowrap}
+  #tip .h{font-weight:700;display:flex;align-items:center;gap:11px}
+  #tip .h i{display:inline-block;width:18px;height:18px;border-radius:50%;border:2px solid #16181d}
+  .pkhit{cursor:pointer}
+  /* 그래프 더블클릭 확대 */
+  #zoomBack{position:fixed;inset:0;z-index:15;background:rgba(20,22,26,.55);display:none;align-items:center;justify-content:center}
+  #zoomBack.open{display:flex}
+  #zoomBox{background:#fff;border-radius:12px;width:94vw;height:92vh;padding:12px 16px 12px;display:flex;flex-direction:column;
+    box-shadow:0 12px 40px rgba(0,0,0,.35)}
+  #zoomBox .zh{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;color:var(--ink2);margin-bottom:6px}
+  #zoomBox .zh b{color:var(--ink)}
+  #zoomBox .zs{flex:1;min-height:0;display:flex}
+  #zoomBox .zs > svg{width:100%;height:100%}
+  #zoomBox .zs > svg svg{width:400px;height:300px;display:inline}
+  #zoomClose{font-size:15px;padding:3px 12px}
+  .plotLayout svg{cursor:zoom-in}
+  @media (max-width:900px){ .plotLayout{grid-template-columns:1fr;height:auto!important} .plotLayout .svgbox svg{height:auto} }
+  svg{display:block;width:100%;height:auto;background:#fff}
+  .eq{font-family:"Cambria Math","Times New Roman",serif;font-size:14.5px;
+      background:var(--line2);border-radius:6px;padding:10px 12px;overflow-x:auto;white-space:nowrap}
+  .hidden{display:none}
+  #curveToggle.on,#peakToggle.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  #curveToggle.off,#peakToggle.off{background:#fff;border-color:var(--line);color:var(--ink2)}
+  option.optGood{color:#0f5a22;font-weight:700;background:#e3f1e6}
+  option.optBad{color:#8a1305;font-weight:700;background:#f7e0db}
+  #fitScope.selGood{color:#0f5a22;font-weight:700;border-color:#7fb58c;background:#eef8f0}
+  #fitScope.selBad{color:#8a1305;font-weight:700;border-color:#d9a294;background:#fbeeeb}
+  .badge{display:inline-block;margin-top:6px;padding:2px 10px;border-radius:12px;font-size:12px;font-weight:700}
+  .badge.good{background:#0f5a22;color:#fff} .badge.bad{background:#8a1305;color:#fff} .badge.mid{background:#dfe3e8;color:#4a5058}
+  table.cmp{border:1px solid #9aa3b0}
+  table.cmp th,table.cmp td{border:1px solid #b3bbc6;padding:6px 8px}
+  table.cmp th{background:#e1e5ea;color:#161a20}
+  table.cmp td.lab{text-align:left;font-weight:600;background:#f7f8fa}
+  table.cmp tr.good td{background:#e3f1e6}
+  table.cmp tr.base td{background:#eef1f4;font-style:normal}
+  table.cmp tr.bad td{background:#f7e0db}
+  table.cmp td.best{font-weight:700;color:#04264f;background:#c9ddf4;border-color:#8fb3dc}
+  table.cmp tr.good td.best{background:#bdd6f0}
+  table.cmp tr.bad td.best{background:#dccfe0}
+  table.cmp td.ok{color:#0f5a22;font-weight:800;font-size:14px} table.cmp td.no{color:#8a1305;font-weight:800;font-size:14px}
+  code{background:var(--line2);padding:1px 5px;border-radius:4px;font-size:12.5px}
+</style>
+
+<style>
+  /* ── 좌측 목차 + 우측 내용 배치 ───────────────────────── */
+  .wrap{max-width:none;padding:0;display:grid;grid-template-columns:272px minmax(0,1fr);min-height:100vh}
+  nav.side{position:sticky;top:0;height:100vh;overflow-y:auto;background:#fff;border-right:1px solid var(--line);
+    padding:18px 14px 24px}
+  nav.side h1{font-size:16px;margin:0 6px 2px;line-height:1.35}
+  nav.side .sub{font-size:12px;margin:0 6px 14px}
+  nav.side .mode{font-size:11.5px;color:var(--accent);background:var(--accent-bg);border-radius:6px;
+    padding:4px 8px;margin:0 0 10px;display:none}
+  .nav-item{display:block;width:100%;text-align:left;border:1px solid transparent;border-radius:8px;
+    padding:8px 10px;margin-bottom:4px;background:none;cursor:pointer;line-height:1.35}
+  .nav-item:hover{background:var(--line2)}
+  .nav-item.active{background:var(--accent-bg);border-color:#cfdcea}
+  .nav-item .t{display:block;font-size:13.5px;font-weight:600;color:var(--ink)}
+  .nav-item.active .t{color:var(--accent)}
+  .nav-item .d{display:block;font-size:11.5px;color:var(--ink3);margin-top:1px}
+  .nav-item.off .t{color:var(--ink3);font-weight:500}
+  .nav-item.off .d{color:#a2a8b1}
+  .nav-item .off-tag{font-size:10.5px;color:#a2a8b1;margin-left:4px;font-weight:400}
+  main.content{padding:24px 26px 80px;min-width:0}
+  .pane{display:none}
+  .pane.active{display:block}
+  .pane .ph{border:1px dashed var(--line);border-radius:10px;padding:26px 20px;color:var(--ink3);
+    font-size:13px;background:#fff}
+  .pane .card{margin-bottom:16px}
+  @media (max-width:900px){
+    .wrap{grid-template-columns:1fr}
+    nav.side{position:static;height:auto;border-right:none;border-bottom:1px solid var(--line)}
+    main.content{padding:18px 16px 60px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Barten 모델 대비감도함수 맞춤 프로그램</h1>
+<p class="sub">고정상수를 입력하고 휘도별 대비감도 임상결과를 넣으면 σ<sub>0</sub>, η, k 세 매개변수를 맞춤하여
+대비감도함수와 정점(peak)을 그립니다.</p>
+<p class="note" id="useNotice">이 프로그램은 연구 목적으로 무상 제공합니다. 연구에 사용한 경우 다음 학위논문을 인용하여 주십시오.<br>김민석. Barten 모델을 이용한 대비감도 임상결과의 정점 분석. 건양대학교 일반대학원 박사학위논문, 2027.</p>
+
+<!-- ── 1. 모델식 ───────────────────────────────────────────── -->
+<div class="card">
+  <h2>1. 계산에 쓰는 식</h2>
+  <p class="hint">아래 식은 Barten(1999)의 대비감도함수(양안시 기준)입니다. 프로그램이 실제로 계산하는 식과 같습니다.</p>
+  <div class="eq">S(u) = (M<sub>opt</sub>(u) / k) · [ (2/T)·(1/X<sub>0</sub>² + 1/X<sub>max</sub>² + u²/N<sub>max</sub>²)·( 1/(η·p·E) + Φ<sub>0</sub>/(1 − e<sup>−(u/u<sub>0</sub>)²</sup>) ) ]<sup>−1/2</sup></div>
+  <div class="eq" style="margin-top:8px">M<sub>opt</sub>(u) = e<sup>−2π²σ²u²</sup> ,  σ = √(σ<sub>0</sub>² + (C<sub>ab</sub>·d)²) ,
+    d = 5 − 3·tanh(0.4·log<sub>10</sub>(L·X<sub>0</sub>²/40²)) ,
+    E = (π d²/4)·L·(1 − (d/9.7)² + (d/12.4)⁴)</div>
+  <p class="note">σ<sub>0</sub>와 C<sub>ab</sub>·d는 arcmin, 계산에서는 도(deg)로 환산합니다. d는 mm, E는 troland입니다.
+    맞춤하는 매개변수는 σ<sub>0</sub>, η, k 세 개이고 나머지는 모두 고정상수입니다.
+    시표 모양에 따라 두 곳의 X<sub>0</sub>²을 원형이면 (π/4)X<sub>0</sub>², 직사각이면 X<sub>0</sub>·Y<sub>0</sub>로 바꾸어 씁니다(Barten p.28).</p>
+</div>
+
+<!-- ── 2. 고정상수 ─────────────────────────────────────────── -->
+<div class="card">
+  <h2>2. 고정상수 입력</h2>
+  <p class="hint">기본값은 Barten(1999)의 값입니다. 필요한 값만 고쳐 쓰십시오.
+    <button id="resetConst" class="mini" style="margin-left:6px">기본값으로 되돌리기</button></p>
+
+  <fieldset>
+    <legend>물체의 각크기 X<sub>0</sub></legend>
+    <div class="radios" style="margin-bottom:10px">
+      <label><input type="radio" name="x0mode" value="calc" checked> 시표 크기와 검사거리로 구하기 (X<sub>0</sub> = 2·arctan(h/2D), 직사각이면 Y<sub>0</sub> = 2·arctan(v/2D))</label>
+      <label><input type="radio" name="x0mode" value="direct"> 직접 입력</label>
+    </div>
+    <div class="grid g4">
+      <label class="f">시표 모양
+        <select id="c_shape">
+          <option value="circle" selected>원형 (X₀² → (π/4)X₀²)</option>
+          <option value="square">정사각 (X₀² 그대로)</option>
+          <option value="rect">직사각 (X₀² → X₀·Y₀)</option>
+        </select></label>
+      <label class="f">시표 가로 크기 h <span class="u">(cm, 원형이면 지름)</span><input type="number" id="c_h" value="9" step="0.1"></label>
+      <label class="f rectOnly" style="display:none">시표 세로 크기 v <span class="u">(cm)</span><input type="number" id="c_v" value="9" step="0.1"></label>
+      <label class="f">검사거리 D <span class="u">(cm)</span><input type="number" id="c_D" value="300" step="1"></label>
+      <label class="f">X<sub>0</sub> — 가로 각크기 <span class="u">(deg)</span><input type="number" id="c_X0" value="1.72" step="0.01" readonly></label>
+      <label class="f rectOnly" style="display:none">Y<sub>0</sub> — 세로 각크기 <span class="u">(deg)</span><input type="number" id="c_Y0" value="1.72" step="0.01" readonly></label>
+    </div>
+    <p class="note" id="x0note" style="margin-top:8px"></p>
+  </fieldset>
+
+  <div class="grid g4">
+    <label class="f">T — 눈의 통합시간 <span class="u">(s)</span><input type="number" id="c_T" value="0.1" step="0.01"></label>
+    <label class="f">X<sub>max</sub> — 통합영역의 최대 각크기 <span class="u">(deg)</span><input type="number" id="c_Xmax" value="12" step="0.1"></label>
+    <label class="f">N<sub>max</sub> — 최대 통합주기수 <span class="u">(cycles)</span><input type="number" id="c_Nmax" value="15" step="0.1"></label>
+    <label class="f">Φ<sub>0</sub> — 신경잡음의 분광밀도 <span class="u">(s·deg²)</span><input type="text" id="c_Phi0" value="3e-8"></label>
+    <label class="f">C<sub>ab</sub> — 광학수차계수 <span class="u">(arcmin/mm)</span><input type="number" id="c_Cab" value="0.08" step="0.001"></label>
+    <label class="f">u<sub>0</sub> — 측면억제가 멈추는 공간주파수 <span class="u">(cpd)</span><input type="number" id="c_u0" value="7" step="0.1"></label>
+    <label class="f">p — 광자전환계수 <span class="u">(photons/s·deg²·td)</span><input type="text" id="c_p" value="1.247e6"></label>
+    <label class="f">시환경
+      <select id="c_binoc" autocomplete="off"><option value="1" selected>양안시 (식 그대로)</option><option value="0">단안시 (÷√2)</option></select>
+    </label>
+  </div>
+</div>
+
+<!-- ── 3. 자료 입력 ────────────────────────────────────────── -->
+<div class="card">
+  <h2>3. 대비감도 임상결과 입력</h2>
+  <p class="hint">휘도 조건은 [휘도 추가]로 얼마든지 늘릴 수 있습니다. 빈 칸은 맞춤에서 제외됩니다.
+    <b>자료 이름과 휘도가 모두 같은 행은 자동으로 한 묶음이 되어</b> 그 행들의 측정점을 모두 한 번에 맞춤합니다(예: 85 cd/m² 3행 → 15점).
+    자료 이름이 다르면 휘도가 같아도 따로 맞춤합니다(예: 백내장 수술 전·후). 다른 자료는 [＋ 자료 추가]로 표에 덧붙입니다.
+    처음 채워진 값은 Lee 등(2012, N=63)의 대비감도 임상결과입니다.</p>
+
+  <fieldset style="margin-bottom:14px"><legend>예시 자료 불러오기</legend>
+    <div class="row">
+      <label class="f" style="min-width:420px;flex:1">발표된 자료에서 옮긴 대비감도 <span class="u">(고르면 표·양안/단안 설정이 바뀝니다)</span>
+        <select id="preset">
+          <option value="">— 직접 입력 —</option>
+          <optgroup label="정상">
+            <option value="lee2012">정상 — Lee 등 2012, FACT, 120·100·80·40·10 cd/m², 양안</option>
+          </optgroup>
+          <optgroup label="녹내장">
+            <option value="bambo2016e">원발개방각녹내장 초기 — Bambo 등 2016, CSV-1000E, 85 cd/m², 단안</option>
+            <option value="bambo2016m">원발개방각녹내장 중등도 — Bambo 등 2016, CSV-1000E, 85 cd/m², 단안</option>
+          </optgroup>
+          <optgroup label="백내장">
+            <option value="savini2019pre">백내장 수술 전 — Savini 등 2019, CSO Vision Chart 격자, 125 cd/m², 단안</option>
+            <option value="savini2019post">백내장 수술 후 1개월 — Savini 등 2019, CSO Vision Chart 격자, 125 cd/m², 단안</option>
+          </optgroup>
+          <optgroup label="황반변성 (CSV-1000)">
+            <option value="bang18b">중기 황반변성 기준시점 — 방슬기 등 2018, CSV-1000, 85 cd/m²(가정), 단안</option>
+          </optgroup>
+          <optgroup label="망막앞막 (FACT)">
+            <option value="liu2018erm">망막앞막(ERM) 눈 — Liu 등 2018, Optec 6500 FACT, 85 cd/m², 단안</option>
+            <option value="liu2018fellow">망막앞막 환자의 반대편 정상안 — Liu 등 2018, Optec 6500 FACT, 85 cd/m², 단안</option>
+          </optgroup>
+          <optgroup label="약시 · 소아 (FACT)">
+            <option value="wang2017ma">굴절성 약시(소아) — Wang 등 2017, Optec 6500 FACT, 85 cd/m², 단안</option>
+            <option value="wang2017nc">소아 정상 대조군 — Wang 등 2017, Optec 6500 FACT, 85 cd/m², 단안</option>
+          </optgroup>
+        </select></label>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <label class="f" style="min-width:420px;flex:1">다른 자료를 표에 추가 <span class="u">(지금 표의 행은 그대로 두고 덧붙입니다)</span>
+        <select id="presetAdd"></select></label>
+      <button id="addPreset" style="align-self:flex-end">＋ 자료 추가</button>
+    </div>
+    <div id="presetNote" class="note" style="margin-top:8px"></div>
+  </fieldset>
+  <div class="row" style="margin-bottom:14px">
+  <label class="f" style="max-width:420px;flex:1">공간주파수 열 <span class="u">(cpd, 쉼표로 구분)</span>
+    <input type="text" id="freqs" value="1.5, 3, 6, 12, 18"></label>
+  <label class="f" style="width:260px">검사 장비 <span class="u">(예시 자료를 고르면 자동 선택, 정상범위 음영에 씀)</span>
+    <select id="device"><option value="fact" selected>FACT (Optec 6500 등)</option><option value="csv">CSV-1000</option><option value="none">기타 (정상범위 없음)</option></select></label>
+  </div>
+
+  <div class="tblwrap"><table id="dataTable"></table></div>
+  <p class="note" id="groupNote" style="margin-top:8px"></p>
+
+  <div class="row" style="margin-top:12px">
+    <button id="addRow">＋ 휘도 추가</button>
+    <button id="fillDemo" class="mini">Lee 등(2012) 자료 다시 불러오기</button>
+    <button id="clearData" class="mini">전부 비우기</button>
+  </div>
+</div>
+
+<!-- ── 4. 맞춤 실행 ────────────────────────────────────────── -->
+<div class="card">
+  <h2>4. 맞춤</h2>
+  <p class="hint">Levenberg–Marquardt로 σ<sub>0</sub>, η, k를 맞춤합니다.
+    휘도별 매개변수를 고르면 나머지는 전체 휘도의 측정점을 한 번에 써서 하나의 값으로 정합니다.
+    항목 뒤의 ◎ 적합 / × 부적합 표시는 <b>현재 입력한 자료</b>로 여덟 방식을 맞춘 뒤, 기준(모두 휘도별)에 견주어 잃는 것이 있는지를 아래 비교표의 규칙으로 계산한 것입니다.
+    자료나 고정상수를 바꾸면 표시가 지워지고, [여덟 방식 모두 맞춤하여 비교]를 다시 실행하면 새로 계산됩니다.</p>
+  <div class="grid g4" style="margin-bottom:14px">
+    <label class="f" style="grid-column:span 2">휘도별 매개변수 <span class="u">(나머지는 전체 휘도에 공통)</span>
+      <select id="fitScope">
+        <option value="p_sek" selected>σ₀, η, k — 모두 휘도별 (기준)</option>
+        <option value="p_ek">η, k — σ₀ 공통</option>
+        <option value="p_sk">σ₀, k — η 공통</option>
+        <option value="p_se">σ₀, η — k 공통</option>
+        <option value="p_k">k — σ₀·η 공통</option>
+        <option value="p_e">η — σ₀·k 공통</option>
+        <option value="p_s">σ₀ — η·k 공통</option>
+        <option value="p_none">없음 — σ₀·η·k 모두 공통 (전역 맞춤)</option>
+      </select>
+      <span id="scopeBadge" class="badge"></span></label>
+    <label class="f">잔차 기준
+      <select id="residMode">
+        <option value="lin" selected>선형 (S의 차)</option>
+        <option value="log">로그 (log₁₀S의 차)</option>
+      </select></label>
+    <label class="f">σ<sub>0</sub> 초기값 — 기본광학퍼짐 <span class="u">(arcmin)</span><input type="number" id="i_s0" value="0.5" step="0.01"></label>
+    <label class="f">η 초기값 — 양자효율 <span class="u">(비율)</span><input type="number" id="i_eta" value="0.03" step="0.001"></label>
+    <label class="f">k 초기값 — 신호대잡음비<input type="number" id="i_k" value="3" step="0.1"></label>
+  </div>
+  <fieldset style="margin-bottom:14px"><legend>매개변수 고정 (측정점이 4개뿐이거나 질환 예시를 정상값에 견줄 때)</legend>
+    <div class="row">
+      <label class="f" style="width:250px"><input type="checkbox" id="fx_eta"> η를 고정 <span class="u">(%)</span><input type="number" id="fx_etav" value="3" step="0.001" min="0"></label>
+      <label class="f" style="width:250px"><input type="checkbox" id="fx_s0"> σ₀를 고정 <span class="u">(arcmin)</span><input type="number" id="fx_s0v" value="0.620" step="0.001" min="0"></label>
+    </div>
+    <p class="note" style="margin-top:8px">고정한 매개변수는 맞춤에서 빠지고 위 선택과 무관하게 이 값으로 계산됩니다. η 기본값 3 %는 Barten(1999) p.37의 대표값이고, σ₀ 기본값 0.620 arcmin은 Lee 등(2012)의 자료를 σ₀·η 공통, k 휘도별로 맞춘 값입니다(같은 맞춤의 η는 0.445 %).
+      CSV-1000처럼 1.5 cpd가 없는 4점 자료는 저주파 정보가 부족해 η가 정해지지 않으므로(맞춤에서 η → ∞) η를 고정해야 하며, 이때 σ₀·k 두 개를 4점으로 맞춥니다(자유도 2).</p>
+  </fieldset>
+  <div class="row"><button id="runFit" class="primary">맞춤 실행</button>
+    <span id="status" style="color:var(--ink3);font-size:12.5px"></span></div>
+  <div class="warnbox" id="warnbox"></div>
+
+  <h3 style="font-size:13.5px;margin:22px 0 6px;padding-top:16px;border-top:1px solid var(--line)">여덟 가지 맞춤 방식 비교표</h3>
+<p class="hint">현재의 고정상수·임상결과·초기값·잔차 기준으로 여덟 방식을 모두 맞춤하여 한 표에 놓습니다.
+    수정 R²는 클수록, AICc는 작을수록 좋습니다(둘 다 매개변수 수를 벌점으로 넣은 지표). 각 열의 가장 좋은 값은 진한 남색 글씨와 옅은 파란 바탕으로 표시합니다(빨강은 부적합 행에만 씀).</p>
+  <fieldset style="margin-bottom:12px"><legend>판정 규칙 — 기준(σ₀·η·k 모두 휘도별)에 견주어 잃는 것이 있는가</legend>
+    <div class="row">
+      <label class="f" style="width:300px">① 잔차 부호 검사
+        <select id="vr_sign"><option value="1" selected>기준에 없던 '부호 모두 같은 휘도'가 생기면 부적합</option><option value="0">쓰지 않음</option></select></label>
+      <label class="f" style="width:230px">② 가장 낮은 휘도별 R²의 하락 허용치<input type="number" id="vr_r2" value="0.05" step="0.01" min="0" max="1"></label>
+      <label class="f" style="width:250px">③ 정점 오차의 증가 허용치 <span class="u">(%p, 임상 정점 대비)</span><input type="number" id="vr_pk" value="5" step="0.5" min="0"></label>
+    </div>
+    <p class="note" style="margin-top:8px">기준은 매개변수를 모두 휘도별로 맞춘 방식(가장 자유로운 맞춤)입니다. 다른 방식이 기준보다 최저 R²가 허용치 이상 떨어지거나, 정점 오차가 허용치 이상 커지거나, 기준에 없던 계통 편향(한 휘도의 잔차 부호가 모두 같음)이 생기면 <b>부적합</b>, 그렇지 않으면 <b>적합</b>입니다.
+      적합 가운데 수정 R²가 가장 높은 방식에 ★(권장)를 붙입니다. 기준 자체의 적합도(최저 R²·정점 오차)는 표 위 상태줄에 따로 적으며, 그 값이 낮으면 방식의 문제가 아니라 자료와 모델의 문제입니다.</p>
+  </fieldset>
+  <div class="row" style="margin-bottom:12px"><button id="runAll" class="primary">여덟 방식 모두 맞춤하여 비교</button>
+    <button id="allCsv" class="mini">CSV 내려받기</button>
+    <span id="allStatus" style="color:var(--ink3);font-size:12.5px"></span></div>
+  <div class="tblwrap"><table id="allTable" class="cmp"></table></div>
+  <p class="note">정점 오차 |Δ|는 각 휘도에서 모델 정점대비감도와 임상 정점의 차이 가운데 가장 큰 값이고, 괄호는 그 휘도의 임상 정점에 대한 비율입니다.
+    자유도는 측정점 수 − 매개변수 수입니다. 수정 R²와 AICc는 매개변수 수에 벌점을 주므로 매개변수가 적은 방식에 유리한 참고 지표이며, 판정에는 쓰지 않습니다.</p>
+</div>
+
+<div id="normView">
+
+<!-- ── 5. 결과 ─────────────────────────────────────────────── -->
+<div class="card" id="resultCard" style="display:none">
+  <h2>5. 맞춤 결과</h2>
+  <p class="hint">괄호 안은 상대표준오차(%)입니다. f<sub>p</sub>와 S<sub>p</sub> 뒤의 ± 값은 정점의 표준오차로, 매개변수의 공분산을 정점에 전파하여(delta method) 구한 값입니다. R²는 선형 척도에서 계산한 값입니다.</p>
+  <div id="usedConst" style="font-size:12.5px;color:var(--ink2);background:var(--line2);
+       border-radius:6px;padding:7px 11px;margin-bottom:12px"></div>
+  <div class="tblwrap"><table id="resTable"></table></div>
+  <div class="row" style="margin-top:12px">
+    <button id="copyRes" class="mini">결과를 표로 복사(TSV)</button>
+    <button id="csvRes" class="mini">CSV 내려받기</button>
+  </div>
+  <p class="note">σ<sub>0</sub>: 기본광학퍼짐(arcmin) · η: 양자효율 · k: 신호대잡음비 ·
+    f<sub>p</sub>: 정점공간주파수(cpd) · S<sub>p</sub>: 정점대비감도 · d, E: 고정상수와 휘도로 산출한 동공직경(mm)과 망막조도(td)</p>
+</div>
+
+<!-- ── 6. 그래프 ───────────────────────────────────────────── -->
+<div class="card" id="plotCard" style="display:none">
+  <h2>6. 그래프</h2>
+  <div class="row g6bar">
+    <label class="f" style="width:118px">표시
+      <select id="styleMode"><option value="bw" selected>흑백(논문용)</option><option value="color">색 구분</option></select></label>
+    <label class="f">맞춤 곡선
+      <button id="curveToggle" type="button" class="off" title="끄면 임상값만, 켜면 임상값 + 맞춤 곡선">꺼짐</button></label>
+    <label class="f">맞춤 곡선 정점(●)
+      <button id="peakToggle" type="button" class="off" title="맞춤 곡선의 정점 기호와 정점 수치">꺼짐</button></label>
+    <label class="f" style="width:100px">정점 수치
+      <select id="peakLabel"><option value="1" selected>표시</option><option value="0">숨김</option></select></label>
+    <label class="f" style="width:150px">같은 휘도의 반복 측정점
+      <select id="showReps"><option value="0" selected>평균만 표시</option><option value="1">작은 기호로 표시</option></select></label>
+    <label class="f" style="width:140px">축 이름
+      <select id="axLang"><option value="ko">한글</option><option value="en" selected>English(논문용)</option></select></label>
+    <label class="f" style="width:150px"><span id="bandLbl">정상범위 — FACT</span>
+      <select id="bandShow"><option value="0">표시 안 함</option>
+        <option value="1" selected>음영으로 표시</option></select></label>
+    <label class="f">&nbsp;<button id="g6MoreBtn" type="button">세부 설정 ▾</button></label>
+    <div id="g6More">
+      <div class="row">
+        <label class="f" style="width:200px">정상범위 공간주파수 <span class="u">(쉼표)</span>
+          <input type="text" id="bandF" value="1.5, 3, 6, 12, 18"></label>
+        <label class="f" style="width:200px">정상범위 상한 <span class="u">(쉼표)</span>
+          <input type="text" id="bandHi" value="90, 129, 142, 95, 52"></label>
+        <label class="f" style="width:200px">정상범위 하한 <span class="u">(쉼표)</span>
+          <input type="text" id="bandLo" value="33, 49, 55, 17, 6"></label>
+        <label class="f" style="width:130px">범례 위치
+          <select id="legPos">
+            <option value="bl" selected>왼쪽 아래</option><option value="br">오른쪽 아래</option>
+            <option value="tl">왼쪽 위</option><option value="tr">오른쪽 위</option>
+            <option value="none">숨김</option>
+          </select></label>
+        <label class="f" style="width:90px">글자 크기
+          <input type="number" id="fsize" value="19" min="7" max="30" step="0.5"></label>
+        <label class="f" style="width:90px">기호 크기
+          <input type="number" id="symsize" value="9" min="3" max="30" step="0.5"></label>
+        <label class="f" style="width:90px">x 최소<input type="number" id="xmin" value="1.4" step="0.1"></label>
+        <label class="f" style="width:90px">x 최대<input type="number" id="xmax" value="19" step="1"></label>
+        <label class="f" style="width:90px">y 최소<input type="number" id="ymin" value="5" step="1"></label>
+        <label class="f" style="width:90px">y 최대<input type="number" id="ymax" value="150" step="10"></label>
+        <button id="redraw" style="align-self:flex-end">다시 그리기</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="plotLayout" id="plotLayout">
+  <div class="plotbox pbA">
+    <div class="cap"><span id="capAll">(a) 모든 휘도 조건 — 기호: 임상결과(반복 측정은 평균), 선: 맞춤한 대비감도함수, ●: 정점</span>
+      <span class="dl"><button class="mini" data-dl="plotAll" data-fmt="svg">SVG</button><button class="mini" data-dl="plotAll" data-fmt="png">PNG</button></span></div>
+    <div class="svgbox"><svg id="plotAll" viewBox="0 0 760 470" role="img"></svg></div>
+  </div>
+  <div class="plots" id="plotsEach"></div>
+  </div>
+</div>
+
+<!-- ── 7. 휘도에 따른 정점 ─────────────────────────────────── -->
+<div class="card" id="peakCard" style="display:none">
+  <h2>7. 휘도에 따른 정점과 회귀분석</h2>
+  <p class="hint">모델의 정점을 휘도에 대하여 회귀분석합니다. 회귀식은 y = a·e<sup>−L/b</sup> + c 형태입니다.
+    임상 정점은 각 휘도에서 대비감도가 가장 컸던 측정점이며, 같은 휘도를 여러 행 넣었으면 주파수별 평균이 가장 큰 점입니다.</p>
+  <div class="row" style="margin-bottom:14px">
+    <label class="f" style="width:230px">회귀에 쓸 값
+      <select id="regRound">
+        <option value="1" selected>소수 첫째 자리로 반올림(표 표기와 같게)</option>
+        <option value="0">반올림하지 않은 값</option>
+      </select></label>
+    <label class="f" style="width:180px">휘도축 방향
+      <select id="lumDir"><option value="desc" selected>큰 값 → 0</option><option value="asc">0 → 큰 값</option></select></label>
+    <label class="f" style="width:150px">임상 정점
+      <select id="showMeas"><option value="1" selected>함께 표시</option><option value="0">숨김</option></select></label>
+  </div>
+  <div class="fitGrid2 fitbox" id="peakBox">
+    <div class="plotbox">
+      <div class="cap"><span>휘도에 따른 정점공간주파수</span>
+        <span class="dl"><button class="mini" data-dl="peakF" data-fmt="svg">SVG</button><button class="mini" data-dl="peakF" data-fmt="png">PNG</button></span></div>
+      <div class="svgbox"><svg id="peakF" viewBox="0 0 470 340"></svg></div>
+      <div class="eq" id="eqF" style="margin:4px 6px 2px"></div>
+    </div>
+    <div class="plotbox">
+      <div class="cap"><span>휘도에 따른 정점대비감도</span>
+        <span class="dl"><button class="mini" data-dl="peakS" data-fmt="svg">SVG</button><button class="mini" data-dl="peakS" data-fmt="png">PNG</button></span></div>
+      <div class="svgbox"><svg id="peakS" viewBox="0 0 470 340"></svg></div>
+      <div class="eq" id="eqS" style="margin:4px 6px 2px"></div>
+    </div>
+  </div>
+  <div class="tblwrap compactTbl" id="peakTblWrap" style="margin-top:10px"><table id="peakTable"></table></div>
+  <div class="warnbox" id="regWarn"></div>
+</div>
+
+<!-- ── 8. 측정하지 않은 휘도의 대비감도함수(내삽) ─────────── -->
+<div class="card" id="lumCard" style="display:none">
+  <h2>8. 측정하지 않은 휘도의 대비감도함수(내삽, interpolation)</h2>
+  <p class="hint">맞춤한 휘도 사이의 값을 골라 그 휘도의 대비감도함수와 정점(peak)을 그립니다.
+     세 매개변수는 맞춤한 값들을 로그휘도에 대해 <b>선형 내삽(linear interpolation)</b>하여 구합니다.
+     측정한 값이 아니라 맞춤한 휘도 사이를 이어 얻은 값입니다.</p>
+  <div class="row" style="margin-bottom:10px">
+    <label class="f" style="width:170px">맞춤한 곡선 함께
+      <select id="lumGhost"><option value="1" selected>옅게 표시</option><option value="0">숨김</option></select></label>
+    <label class="f" style="width:150px">정점 값 표시
+      <select id="lumPeakLabel"><option value="1" selected>표시</option><option value="0">숨김</option></select></label>
+  </div>
+  <div class="row" style="align-items:center;gap:12px;margin-bottom:6px">
+    <label class="f" style="flex:1;min-width:260px">휘도 L <span class="u">(cd/m²)</span>
+      <input type="range" id="lumSlider" style="width:100%"></label>
+    <label class="f" style="width:150px">직접 입력
+      <input type="number" id="lumValue" step="0.1"></label>
+    <button class="mini" id="lumStep">맞춤한 휘도로 맞추기</button>
+  </div>
+  <div class="lumSplit">
+  <div class="fitbox" id="lumBox">
+  <div class="plotbox">
+    <div class="cap"><span id="lumCap"></span>
+      <span class="dl"><button class="mini" data-dl="plotLum" data-fmt="svg">SVG</button><button class="mini" data-dl="plotLum" data-fmt="png">PNG</button></span></div>
+    <div class="svgbox"><svg id="plotLum" viewBox="0 0 760 520"></svg></div>
+  </div>
+  </div>
+  <div class="lumSide">
+  <div class="tblwrap compactTbl" id="lumTblWrap"><table id="lumTbl"></table></div>
+  <p class="note" id="lumNote" style="margin-top:6px;font-size:11.5px">
+    <b>선형 내삽(linear interpolation)</b>은 맞춤한 휘도의 값을 그대로 지나가면서 그 사이만 잇습니다.
+    맞춤한 휘도에 놓으면 5번 표의 값이 그대로 나옵니다.
+    <b>회귀(regression)</b>는 하나의 식이 모든 점을 가장 잘 지나가도록 맞추므로 맞춤한 휘도에서도 조금씩 어긋납니다.
+    위 표에 두 값을 나란히 두었으니 차이를 견주어 보십시오.</p>
+  <div class="warnbox" id="lumWarn"></div>
+  </div></div>
+</div>
+
+</div><!-- /normView -->
+
+<div id="cmpView" style="display:none">
+
+<!-- ── 5. 맞춤 결과 비교 ───────────────────────────────── -->
+<div class="card">
+  <h2>5. 맞춤 결과 — 휘도별 vs 전역</h2>
+  <p class="hint">같은 자료, 같은 고정상수, 같은 초기값, 같은 잔차 기준으로 두 방식을 각각 맞춘 결과입니다.</p>
+  <div id="cmpHead" style="font-size:12.5px;color:var(--ink2);background:var(--line2);
+       border-radius:6px;padding:9px 12px;margin-bottom:16px"></div>
+
+  <h3 style="font-size:13.5px;margin:18px 0 8px">5-1. 매개변수</h3>
+  <p class="hint" style="margin-bottom:8px">괄호 안은 상대표준오차(%)입니다.</p>
+  <div class="tblwrap"><table id="cmpParam"></table></div>
+
+  <h3 style="font-size:13.5px;margin:22px 0 8px">5-2. 휘도마다의 맞춤도와 정점</h3>
+  <div class="tblwrap"><table id="cmpFit"></table></div>
+  <p class="note">임상 정점은 그 휘도에서 대비감도가 가장 컸던 측정점입니다.
+    Δ는 모델의 정점대비감도에서 임상 정점을 뺀 값이며, 전역 맞춤의 |Δ|가 더 크면 갈색으로 표시합니다.</p>
+
+  <h3 style="font-size:13.5px;margin:22px 0 8px">5-3. 잔차 (모델 − 임상결과)</h3>
+  <p class="hint" style="margin-bottom:8px">한 휘도에서 <b>부호가 모두 같으면</b>
+    그 곡선이 자료를 한쪽으로 치우쳐 지나간 것입니다.</p>
+  <div class="tblwrap"><table id="cmpResid"></table></div>
+
+  <div class="row" style="margin-top:16px">
+    <button id="cmpCopy" class="mini">비교표를 복사(TSV)</button>
+    <button id="cmpCsv" class="mini">CSV 내려받기</button>
+  </div>
+</div>
+
+<!-- ── 6. 그래프 비교 ──────────────────────────────────── -->
+<div class="card">
+  <h2>6. 대비감도함수 — 휘도별 vs 전역</h2>
+  <p class="hint">실선은 휘도별 맞춤, 파선은 전역 맞춤이고 점은 임상결과입니다.
+    축 범위·글자 크기 등은 6번의 그래프 설정을 그대로 씁니다.</p>
+  <div class="plots" id="cmpPlots"></div>
+</div>
+
+<!-- ── 7. 정점 비교 ────────────────────────────────────── -->
+<div class="card">
+  <h2>7. 휘도에 따른 정점 — 휘도별 vs 전역</h2>
+  <p class="hint">임상 정점, 휘도별 맞춤, 전역 맞춤의 세 계열을 한 판에 그립니다.
+    회귀식은 y = a·e<sup>−L/b</sup> + c 형태입니다.</p>
+  <div class="plots">
+    <div class="plotbox">
+      <div class="cap">휘도에 따른 정점공간주파수</div>
+      <svg id="cmpPkF" viewBox="0 0 470 340"></svg>
+      <div class="row" style="padding:4px 6px">
+        <button class="mini" data-dl="cmpPkF" data-fmt="svg">SVG</button>
+        <button class="mini" data-dl="cmpPkF" data-fmt="png">PNG</button></div>
+    </div>
+    <div class="plotbox">
+      <div class="cap">휘도에 따른 정점대비감도</div>
+      <svg id="cmpPkS" viewBox="0 0 470 340"></svg>
+      <div class="row" style="padding:4px 6px">
+        <button class="mini" data-dl="cmpPkS" data-fmt="svg">SVG</button>
+        <button class="mini" data-dl="cmpPkS" data-fmt="png">PNG</button></div>
+    </div>
+  </div>
+  <div class="tblwrap" style="margin-top:14px"><table id="cmpReg"></table></div>
+  <p class="note">시상수 <i>b</i>가 작을수록 휘도가 낮아질 때 가파르게 떨어집니다.
+    각 계열의 <i>R</i>²는 그 계열 자신의 점에 대한 값이고 총변동(SST)이 서로 다르므로,
+    계열끼리 견주는 데에는 쓸 수 없습니다.</p>
+</div>
+
+<!-- ── 8. 비교 정리 ────────────────────────────────────── -->
+<div class="card">
+  <h2>8. 비교 정리</h2>
+  <p class="hint">전역 맞춤이 불리한 항목을 갈색으로 표시합니다.</p>
+  <div class="tblwrap"><table id="cmpSum"></table></div>
+  <div class="warnbox" id="cmpWarn"></div>
+</div>
+
+</div><!-- /cmpView -->
+
+<script>
+"use strict";
+
+/* ══════════════════════════════════════════════════════════════
+   1) Barten 모델
+   ══════════════════════════════════════════════════════════════ */
+const LN10 = Math.LN10;
+
+function pupilDiameter(L, Xsq){         // mm  (Xsq = X₀² 또는 (π/4)X₀²)
+  return 5 - 3*Math.tanh(0.4*Math.log10(L*Xsq/1600));
+}
+function retinalIlluminance(L, d){      // troland (Stiles–Crawford 보정 포함)
+  return Math.PI*d*d/4 * L * (1 - Math.pow(d/9.7,2) + Math.pow(d/12.4,4));
+}
+/* 휘도마다 한 번만 구하면 되는 양 */
+function condConstants(L, C){
+  const d = pupilDiameter(L, C.Xsq);
+  const E = retinalIlluminance(L, d);
+  return {d:d, E:E};
+}
+/* S(u) — s0는 arcmin, eta는 비율(0~1) */
+function csf(u, s0, eta, k, C, cc){
+  const sigDeg = Math.sqrt(s0*s0 + Math.pow(C.Cab*cc.d,2))/60;
+  const Mopt = Math.exp(-2*Math.PI*Math.PI*sigDeg*sigDeg*u*u);
+  const t1 = (2/C.T)*(1/C.Xsq + 1/(C.Xmax*C.Xmax) + u*u/(C.Nmax*C.Nmax));
+  const t2 = 1/(eta*C.p*cc.E) + C.Phi0/(1 - Math.exp(-Math.pow(u/C.u0,2)));
+  const S = (Mopt/k)/Math.sqrt(t1*t2);
+  return C.binoc ? S : S/Math.SQRT2;
+}
+/* 정점: 로그격자 탐색 뒤 황금분할로 다듬기 */
+function findPeak(s0, eta, k, C, cc){
+  const N=1200, a0=Math.log10(0.1), b0=Math.log10(80);
+  let bi=0, bv=-1;
+  const U=[],V=[];
+  for(let i=0;i<=N;i++){
+    const u=Math.pow(10, a0+(b0-a0)*i/N), v=csf(u,s0,eta,k,C,cc);
+    U.push(u); V.push(v);
+    if(v>bv){bv=v; bi=i;}
+  }
+  let a=U[Math.max(bi-1,0)], b=U[Math.min(bi+1,N)];
+  const g=(Math.sqrt(5)-1)/2;
+  for(let i=0;i<120;i++){
+    const c=b-g*(b-a), dd=a+g*(b-a);
+    if(csf(c,s0,eta,k,C,cc) > csf(dd,s0,eta,k,C,cc)) b=dd; else a=c;
+  }
+  const um=(a+b)/2;
+  return {f:um, S:csf(um,s0,eta,k,C,cc)};
+}
+
+/* ══════════════════════════════════════════════════════════════
+   2) Levenberg–Marquardt 맞춤 (매개변수는 로그로 다루어 양수 유지)
+   ══════════════════════════════════════════════════════════════ */
+/* 정점의 표준오차 — 매개변수(lnθ) 공분산을 정점에 전파(delta method)
+   pfun(qsub) → {s0,eta,k}, idx: 맞춘 매개변수의 q 위치, cov: q 전체 공분산 */
+function peakSE(pfun, q, idx, cov, C, cc){
+  const out={f:NaN,S:NaN};
+  if(!cov) return out;
+  const h=1e-3, g=[];
+  for(const a of idx){
+    if(a<0){ g.push(null); continue; }
+    const qp=q.slice(), qm=q.slice(); qp[a]+=h; qm[a]-=h;
+    const P=pfun(qp), M=pfun(qm);
+    const A=findPeak(P.s0,P.eta,P.k,C,cc), B=findPeak(M.s0,M.eta,M.k,C,cc);
+    g.push([(A.f-B.f)/(2*h),(A.S-B.S)/(2*h)]);
+  }
+  let vf=0,vS=0;
+  idx.forEach((a,i)=>{ if(a<0) return; idx.forEach((b,j)=>{ if(b<0) return;
+    vf+=g[i][0]*cov[a][b]*g[j][0]; vS+=g[i][1]*cov[a][b]*g[j][1]; }); });
+  if(vf>=0&&isFinite(vf)) out.f=Math.sqrt(vf);
+  if(vS>=0&&isFinite(vS)) out.S=Math.sqrt(vS);
+  return out;
+}
+function solve3(A, b){                       // 부분 피벗 가우스 소거
+  const M=[[A[0][0],A[0][1],A[0][2],b[0]],
+           [A[1][0],A[1][1],A[1][2],b[1]],
+           [A[2][0],A[2][1],A[2][2],b[2]]];
+  for(let c=0;c<3;c++){
+    let p=c; for(let r=c+1;r<3;r++) if(Math.abs(M[r][c])>Math.abs(M[p][c])) p=r;
+    if(Math.abs(M[p][c])<1e-300) return null;
+    const t=M[c]; M[c]=M[p]; M[p]=t;
+    for(let r=0;r<3;r++){ if(r===c) continue;
+      const f=M[r][c]/M[c][c];
+      for(let j=c;j<4;j++) M[r][j]-=f*M[c][j];
+    }
+  }
+  return [M[0][3]/M[0][0], M[1][3]/M[1][1], M[2][3]/M[2][2]];
+}
+function inv3(A){
+  const [a,b,c]=A[0],[d,e,f]=A[1],[g,h,i]=A[2];
+  const det=a*(e*i-f*h)-b*(d*i-f*g)+c*(d*h-e*g);
+  if(!isFinite(det)||Math.abs(det)<1e-300) return null;
+  return [[(e*i-f*h)/det,(c*h-b*i)/det,(b*f-c*e)/det],
+          [(f*g-d*i)/det,(a*i-c*g)/det,(c*d-a*f)/det],
+          [(d*h-e*g)/det,(b*g-a*h)/det,(a*e-b*d)/det]];
+}
+
+function fitCondition(uArr, yArr, L, C, init, logResid){
+  const cc = condConstants(L, C);
+  const n = uArr.length;
+  const pred = q => uArr.map(u => csf(u, Math.exp(q[0]), Math.exp(q[1]), Math.exp(q[2]), C, cc));
+  const resid = q => {
+    const P = pred(q);
+    return P.map((v,i) => {
+      if(!isFinite(v) || v<=0) return 1e6;
+      return logResid ? (Math.log10(v)-Math.log10(yArr[i])) : (v-yArr[i]);
+    });
+  };
+  const sse = r => r.reduce((s,v)=>s+v*v, 0);
+
+  let q = [Math.log(init.s0), Math.log(init.eta), Math.log(init.k)];
+  let r = resid(q), S = sse(r), lam = 1e-3, ok = false;
+
+  for(let iter=0; iter<400; iter++){
+    // 수치 야코비안 (중앙차분)
+    const J = [];
+    for(let i=0;i<n;i++) J.push([0,0,0]);
+    for(let j=0;j<3;j++){
+      const h=1e-5;
+      const qp=q.slice(), qm=q.slice(); qp[j]+=h; qm[j]-=h;
+      const rp=resid(qp), rm=resid(qm);
+      for(let i=0;i<n;i++) J[i][j]=(rp[i]-rm[i])/(2*h);
+    }
+    const A=[[0,0,0],[0,0,0],[0,0,0]], g=[0,0,0];
+    for(let i=0;i<n;i++){
+      for(let a=0;a<3;a++){
+        g[a]+=J[i][a]*r[i];
+        for(let b=0;b<3;b++) A[a][b]+=J[i][a]*J[i][b];
+      }
+    }
+    let stepped=false;
+    for(let t=0;t<40;t++){
+      const Ad=[A[0].slice(),A[1].slice(),A[2].slice()];
+      for(let a=0;a<3;a++) Ad[a][a] += lam*(A[a][a]>1e-300?A[a][a]:1);
+      const dq = solve3(Ad, [-g[0],-g[1],-g[2]]);
+      if(!dq){ lam*=10; continue; }
+      const qn=[q[0]+dq[0], q[1]+dq[1], q[2]+dq[2]];
+      if(!qn.every(isFinite)){ lam*=10; continue; }
+      const rn=resid(qn), Sn=sse(rn);
+      if(Sn < S){
+        const rel=(S-Sn)/Math.max(S,1e-300);
+        q=qn; r=rn; S=Sn; lam=Math.max(lam/10,1e-12); stepped=true;
+        if(rel<1e-14) ok=true;
+        break;
+      }
+      lam*=10;
+      if(lam>1e14){ ok=true; break; }
+    }
+    if(!stepped || ok) break;
+  }
+
+  const s0=Math.exp(q[0]), eta=Math.exp(q[1]), k=Math.exp(q[2]);
+  const P = pred(q);
+  const ybar = yArr.reduce((a,b)=>a+b,0)/n;
+  const ssr = yArr.reduce((a,y,i)=>a+Math.pow(P[i]-y,2),0);
+  const sst = yArr.reduce((a,y)=>a+Math.pow(y-ybar,2),0);
+  const R2 = sst>0 ? 1-ssr/sst : NaN;
+  const rmse = Math.sqrt(ssr/n);
+
+  // 상대표준오차: 매개변수를 lnθ로 다루었으므로 sqrt(cov_ii)가 곧 상대오차
+  let relSE=[NaN,NaN,NaN], COV=null;
+  const dof = n-3;
+  if(dof>0){
+    const J=[]; for(let i=0;i<n;i++) J.push([0,0,0]);
+    for(let j=0;j<3;j++){
+      const h=1e-5, qp=q.slice(), qm=q.slice(); qp[j]+=h; qm[j]-=h;
+      const rp=resid(qp), rm=resid(qm);
+      for(let i=0;i<n;i++) J[i][j]=(rp[i]-rm[i])/(2*h);
+    }
+    const A=[[0,0,0],[0,0,0],[0,0,0]];
+    for(let i=0;i<n;i++) for(let a=0;a<3;a++) for(let b=0;b<3;b++) A[a][b]+=J[i][a]*J[i][b];
+    const Ai=inv3(A);
+    if(Ai){
+      const s2 = sse(r)/dof;
+      relSE = [0,1,2].map(a => Math.sqrt(Math.max(s2*Ai[a][a],0)));
+      COV = Ai.map(row=>row.map(v=>v*s2));
+    }
+  }
+  const pk = findPeak(s0,eta,k,C,cc);
+  pk.se = peakSE(qq=>({s0:Math.exp(qq[0]),eta:Math.exp(qq[1]),k:Math.exp(qq[2])}), q, [0,1,2], COV, C, cc);
+  return {L:L, s0:s0, eta:eta, k:k, R2:R2, rmse:rmse, relSE:relSE,
+          d:cc.d, E:cc.E, peak:pk, u:uArr, y:yArr, pred:P, n:n};
+}
+
+/* 매개변수 상대표준오차 (q = lnθ 이므로 sqrt(cov_ii)가 곧 상대오차) */
+function paramRelSE(resid, q, dof){
+  if(dof<=0) return [NaN,NaN,NaN];
+  const r=resid(q), n=r.length, J=[];
+  for(let i=0;i<n;i++) J.push([0,0,0]);
+  for(let j=0;j<3;j++){
+    const h=1e-5, qp=q.slice(), qm=q.slice(); qp[j]+=h; qm[j]-=h;
+    const rp=resid(qp), rm=resid(qm);
+    for(let i=0;i<n;i++) J[i][j]=(rp[i]-rm[i])/(2*h);
+  }
+  const A=[[0,0,0],[0,0,0],[0,0,0]];
+  for(let i=0;i<n;i++) for(let a=0;a<3;a++) for(let b=0;b<3;b++) A[a][b]+=J[i][a]*J[i][b];
+  const Ai=inv3(A); if(!Ai) return [NaN,NaN,NaN];
+  const s2=r.reduce((s,v)=>s+v*v,0)/dof;
+  return [0,1,2].map(a=>Math.sqrt(Math.max(s2*Ai[a][a],0)));
+}
+
+/* 전역 맞춤 — 모든 휘도의 점을 공통인 σ₀·η·k로 맞춤 */
+function fitGlobal(conds, C, init, logResid){
+  const ccs = conds.map(c=>condConstants(c.L, C));
+  const yAll=[]; conds.forEach(c=>c.y.forEach(v=>yAll.push(v)));
+  const predAll = q => {
+    const s0=Math.exp(q[0]), eta=Math.exp(q[1]), k=Math.exp(q[2]), out=[];
+    conds.forEach((c,ci)=>c.u.forEach(u=>out.push(csf(u,s0,eta,k,C,ccs[ci]))));
+    return out;
+  };
+  const resid = q => predAll(q).map((v,i)=>
+      (!isFinite(v)||v<=0) ? 1e6
+    : (logResid ? Math.log10(v)-Math.log10(yAll[i]) : v-yAll[i]));
+
+  let best=null;
+  const starts=[[init.s0,init.eta,init.k],[0.6,0.006,6.5],[0.5,0.03,3.0],[0.8,0.001,7.5]];
+  for(const s of starts){
+    const out=lm3(resid,[Math.log(s[0]),Math.log(s[1]),Math.log(s[2])],500);
+    if(!best || out.sse<best.sse) best=out;
+  }
+  const q=best.q, s0=Math.exp(q[0]), eta=Math.exp(q[1]), k=Math.exp(q[2]);
+  const relSE = paramRelSE(resid, q, yAll.length-3);
+
+  const out=[];
+  conds.forEach((c,ci)=>{
+    const pred=c.u.map(u=>csf(u,s0,eta,k,C,ccs[ci]));
+    const n=c.u.length, ybar=c.y.reduce((a,b)=>a+b,0)/n;
+    const ssr=c.y.reduce((a,y,i)=>a+Math.pow(pred[i]-y,2),0);
+    const sst=c.y.reduce((a,y)=>a+Math.pow(y-ybar,2),0);
+    out.push({L:c.L, s0:s0, eta:eta, k:k, R2: sst>0?1-ssr/sst:NaN,
+              rmse:Math.sqrt(ssr/n), relSE:relSE, d:ccs[ci].d, E:ccs[ci].E,
+              peak:findPeak(s0,eta,k,C,ccs[ci]), u:c.u, y:c.y, pred:pred, n:n});
+  });
+  return out;
+}
+
+/* 매개변수 n개의 Levenberg–Marquardt (수치 야코비안) */
+function solveN(A,b){
+  const n=b.length, M=A.map((r,i)=>r.concat([b[i]]));
+  for(let c=0;c<n;c++){
+    let p=c; for(let r=c+1;r<n;r++) if(Math.abs(M[r][c])>Math.abs(M[p][c])) p=r;
+    if(Math.abs(M[p][c])<1e-300) return null;
+    const t=M[c]; M[c]=M[p]; M[p]=t;
+    for(let r=0;r<n;r++){ if(r===c) continue; const f=M[r][c]/M[c][c];
+      for(let j=c;j<=n;j++) M[r][j]-=f*M[c][j]; }
+  }
+  return M.map((r,i)=>r[n]/r[i]);
+}
+function invN(A){
+  const n=A.length, M=A.map((r,i)=>r.concat(Array.from({length:n},(_,j)=>i===j?1:0)));
+  for(let c=0;c<n;c++){
+    let p=c; for(let r=c+1;r<n;r++) if(Math.abs(M[r][c])>Math.abs(M[p][c])) p=r;
+    if(Math.abs(M[p][c])<1e-300) return null;
+    const t=M[c]; M[c]=M[p]; M[p]=t;
+    const d=M[c][c]; for(let j=0;j<2*n;j++) M[c][j]/=d;
+    for(let r=0;r<n;r++){ if(r===c) continue; const f=M[r][c];
+      for(let j=0;j<2*n;j++) M[r][j]-=f*M[c][j]; }
+  }
+  return M.map(r=>r.slice(n));
+}
+function jacN(resid,q){
+  const r0=resid(q), n=r0.length, m=q.length, J=[];
+  for(let i=0;i<n;i++) J.push(new Array(m).fill(0));
+  for(let j=0;j<m;j++){
+    const h=Math.max(1e-7,Math.abs(q[j])*1e-6), qp=q.slice(), qm=q.slice(); qp[j]+=h; qm[j]-=h;
+    const rp=resid(qp), rm=resid(qm);
+    for(let i=0;i<n;i++) J[i][j]=(rp[i]-rm[i])/(2*h);
+  }
+  return J;
+}
+function lmN(resid,q0,iters){
+  let q=q0.slice(), r=resid(q), S=r.reduce((a,v)=>a+v*v,0), lam=1e-3;
+  const m=q.length;
+  if(!isFinite(S)) return {q:q,sse:Infinity};
+  for(let it=0;it<iters;it++){
+    const J=jacN(resid,q), n=r.length;
+    const A=Array.from({length:m},()=>new Array(m).fill(0)), g=new Array(m).fill(0);
+    for(let i=0;i<n;i++) for(let a=0;a<m;a++){ g[a]+=J[i][a]*r[i]; for(let b=0;b<m;b++) A[a][b]+=J[i][a]*J[i][b]; }
+    let stepped=false, done=false;
+    for(let t=0;t<40;t++){
+      const Ad=A.map(r=>r.slice()); for(let a=0;a<m;a++) Ad[a][a]+=lam*(A[a][a]>1e-300?A[a][a]:1);
+      const dq=solveN(Ad,g.map(v=>-v)); if(!dq){ lam*=10; continue; }
+      const qn=q.map((v,i)=>v+dq[i]); if(!qn.every(isFinite)){ lam*=10; continue; }
+      const rn=resid(qn), Sn=rn.reduce((a,v)=>a+v*v,0);
+      if(isFinite(Sn)&&Sn<S){ const rel=(S-Sn)/Math.max(S,1e-300); q=qn; r=rn; S=Sn; lam=Math.max(lam/10,1e-12); stepped=true; if(rel<1e-14) done=true; break; }
+      lam*=10; if(lam>1e14){ done=true; break; }
+    }
+    if(!stepped||done) break;
+  }
+  return {q:q,sse:S};
+}
+
+/* 부분 공통 맞춤 — shared에 든 매개변수('s0','eta','k')는 전체 휘도에 공통, 나머지는 휘도마다 */
+function fitShared(conds, C, init, logResid, shared, fixed){
+  fixed=fixed||{};
+  const NAMES=['s0','eta','k'], isFx=NAMES.map(nm=>isFinite(fixed[nm])), isSh=NAMES.map((nm,j)=>!isFx[j]&&shared.includes(nm));
+  const ccs=conds.map(c=>condConstants(c.L,C));
+  const yAll=[]; conds.forEach(c=>c.y.forEach(v=>yAll.push(v)));
+  // q 배치: 공통 매개변수들 → 휘도마다의 개별 매개변수들
+  const nFx=isFx.filter(Boolean).length, nSh=isSh.filter(Boolean).length, nPer=3-nSh-nFx;
+  const FIXV=NAMES.map(nm=>fixed[nm]);
+  const layout=ci=>{ let idx=0; const at=[0,0,0];
+    for(let j=0;j<3;j++) if(isSh[j]) at[j]=idx++;
+    for(let j=0;j<3;j++) if(!isSh[j]&&!isFx[j]) at[j]=nSh+ci*nPer+(idx++-nSh);
+    for(let j=0;j<3;j++) if(isFx[j]) at[j]=-1;
+    return at; };
+  const LAY=conds.map((_,ci)=>layout(ci));
+  const nq=nSh+nPer*conds.length;
+  const paramsOf=(q,ci)=>LAY[ci].map((i,j)=>i<0?FIXV[j]:Math.exp(q[i]));
+  const predAll=q=>{ const out=[];
+    conds.forEach((c,ci)=>{ const [s0,eta,k]=paramsOf(q,ci); c.u.forEach(u=>out.push(csf(u,s0,eta,k,C,ccs[ci]))); });
+    return out; };
+  const resid=q=>predAll(q).map((v,i)=>(!isFinite(v)||v<=0)?1e6:(logResid?Math.log10(v)-Math.log10(yAll[i]):v-yAll[i]));
+  const starts=[[init.s0,init.eta,init.k],[0.6,0.006,6.5],[0.5,0.03,3.0],[0.8,0.001,7.5]];
+  let best=null;
+  for(const st of starts){
+    const q0=new Array(nq).fill(0);
+    conds.forEach((_,ci)=>{ const at=LAY[ci]; at.forEach((i,j)=>{ if(i>=0) q0[i]=Math.log(st[j]); }); });
+    const out=lmN(resid,q0,600); if(!best||out.sse<best.sse) best=out;
+  }
+  const q=best.q;
+  // 상대표준오차 (lnθ 기준)
+  let relAll=new Array(nq).fill(NaN), COVQ=null;
+  const dof=yAll.length-nq;
+  if(dof>0){
+    const J=jacN(resid,q), n=J.length;
+    const A=Array.from({length:nq},()=>new Array(nq).fill(0));
+    for(let i=0;i<n;i++) for(let a=0;a<nq;a++) for(let b=0;b<nq;b++) A[a][b]+=J[i][a]*J[i][b];
+    const Ai=invN(A);
+    if(Ai){ const s2=best.sse/dof; relAll=Ai.map((r,i)=>Math.sqrt(Math.max(s2*r[i],0))); COVQ=Ai.map(r=>r.map(v=>v*s2)); }
+  }
+  const out=[];
+  conds.forEach((c,ci)=>{
+    const [s0,eta,k]=paramsOf(q,ci);
+    const pred=c.u.map(u=>csf(u,s0,eta,k,C,ccs[ci]));
+    const n=c.u.length, ybar=c.y.reduce((a,b)=>a+b,0)/n;
+    const ssr=c.y.reduce((a,y,i)=>a+Math.pow(pred[i]-y,2),0);
+    const sst=c.y.reduce((a,y)=>a+Math.pow(y-ybar,2),0);
+    out.push({L:c.L,s0:s0,eta:eta,k:k,R2:sst>0?1-ssr/sst:NaN,rmse:Math.sqrt(ssr/n),
+              relSE:LAY[ci].map(i=>i<0?NaN:relAll[i]),shared:isSh,fixed:isFx,d:ccs[ci].d,E:ccs[ci].E,
+              peak:(()=>{ const pk=findPeak(s0,eta,k,C,ccs[ci]);
+                pk.se=peakSE(qq=>{ const v=paramsOf(qq,ci); return {s0:v[0],eta:v[1],k:v[2]}; }, q, LAY[ci], COVQ, C, ccs[ci]);
+                return pk; })(),u:c.u,y:c.y,pred:pred,n:n});
+  });
+  out.nParams=nq; out.sse=best.sse;
+  return out;
+}
+/* 매개변수 수를 벌점으로 넣은 지표 */
+function adjR2(R2,n,p){ return (n-p-1>0)? 1-(1-R2)*(n-1)/(n-p-1) : NaN; }
+function aicc(results,p){
+  let sse=0,n=0; results.forEach(r=>r.pred.forEach((v,i)=>{ sse+=Math.pow(v-r.y[i],2); n++; }));
+  if(n-p-1<=0||sse<=0) return NaN;
+  return n*Math.log(sse/n)+2*p+2*p*(p+1)/(n-p-1);
+}
+const METHODS={
+  p_sek:{per:['s0','eta','k'], shared:[],               label:'σ₀, η, k 모두 휘도별'},
+  p_ek: {per:['eta','k'],      shared:['s0'],           label:'η, k 휘도별 · σ₀ 공통', },
+  p_sk: {per:['s0','k'],       shared:['eta'],          label:'σ₀, k 휘도별 · η 공통', },
+  p_se: {per:['s0','eta'],     shared:['k'],            label:'σ₀, η 휘도별 · k 공통', },
+  p_k:  {per:['k'],            shared:['s0','eta'],     label:'k 휘도별 · σ₀·η 공통'},
+  p_e:  {per:['eta'],          shared:['s0','k'],       label:'η 휘도별 · σ₀·k 공통',  },
+  p_s:  {per:['s0'],           shared:['eta','k'],      label:'σ₀ 휘도별 · η·k 공통'},
+  p_none:{per:[],              shared:['s0','eta','k'], label:'없음 — 모두 공통(전역)'}
+};
+const PNAME={s0:'σ₀',eta:'η',k:'k'};
+function readFixed(){
+  const f={};
+  if(document.getElementById('fx_s0').checked){ const v=+document.getElementById('fx_s0v').value; if(v>0) f.s0=v; }
+  if(document.getElementById('fx_eta').checked){ const v=+document.getElementById('fx_etav').value/100; if(v>0) f.eta=v; }
+  return f;
+}
+function fitMethod(key, conds, C, init, logResid){
+  const M=METHODS[key], fixed=readFixed();
+  if(key==='p_sek' && !Object.keys(fixed).length){ const out=conds.map(c=>fitCondition(c.u,c.y,c.L,C,init,logResid)); out.nParams=3*conds.length; return out; }
+  return fitShared(conds, C, init, logResid, M.shared, fixed);
+}
+
+/* 25점 통합 결정계수 */
+function pooledR2(results){
+  const y=[], p=[];
+  results.forEach(r=>r.y.forEach((v,i)=>{ y.push(v); p.push(r.pred[i]); }));
+  if(y.length<2) return NaN;
+  const ybar=y.reduce((a,b)=>a+b,0)/y.length;
+  const ssr=y.reduce((a,v,i)=>a+Math.pow(p[i]-v,2),0);
+  const sst=y.reduce((a,v)=>a+Math.pow(v-ybar,2),0);
+  return sst>0 ? 1-ssr/sst : NaN;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   3) 입력창
+   ══════════════════════════════════════════════════════════════ */
+const DEMO = {                       // Lee 등(2012) 대비감도 임상결과 — 원문 Table 2 (N=63)
+  freqs:[1.5,3,6,12,18],
+  rows:[[120,[66.2,91.7,109.3,62.7,27.5]],
+        [100,[65.8,91.7,109.3,58.1,25.9]],
+        [ 80,[66.2,87.5,107.3,55.7,25.5]],
+        [ 40,[65.4,79.3, 85.0,43.0,16.6]],
+        [ 10,[59.5,68.8, 63.5,26.1, 8.9]]]
+};
+let rows = DEMO.rows.map(r=>({L:r[0], v:r[1].slice()}));
+
+/* 같은 휘도의 행을 묶어 맞춤 조건 만들기 — 측정점은 평균 내지 않고 모두 넣음 */
+function buildConds(minPts){
+  const F=getFreqs(), map=new Map();
+  rows.forEach(r=>{
+    if(!isFinite(r.L)||r.L<=0) return;
+    const Lr=Math.round(r.L*100)/100, nm=(r.name||'').trim(), key=nm+'|'+Lr;
+    if(!map.has(key)) map.set(key,{L:Lr,name:nm,u:[],y:[],reps:0,byF:new Map()});
+    const g=map.get(key); let any=false;
+    F.forEach((f,c)=>{ const v=r.v[c]; if(isFinite(v)&&v>0){ g.u.push(f); g.y.push(v); any=true;
+      if(!g.byF.has(f)) g.byF.set(f,[]); g.byF.get(f).push(v); } });
+    if(any) g.reps++;
+  });
+  const out=[];
+  map.forEach(g=>{
+    if(g.u.length<(minPts||1)) return;
+    g.means=[...g.byF.entries()].map(([f,vs])=>{ const n=vs.length, m=vs.reduce((a,b)=>a+b,0)/n;
+      const sd=n>1? Math.sqrt(vs.reduce((a,b)=>a+(b-m)*(b-m),0)/(n-1)) : NaN; return {f:f,mean:m,sd:sd,n:n}; })
+      .sort((a,b)=>a.f-b.f);
+    delete g.byF; out.push(g);
+  });
+  return out;
+}
+function attachGroupInfo(results, conds){   // 결과는 conds와 같은 순서
+  results.forEach((r,i)=>{ const c=conds[i]; if(c){ r.reps=c.reps; r.means=c.means; r.name=c.name||''; } });
+}
+function esc(s){ return String(s).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch])); }
+function condTag(c){ return (c.name? c.name+' · ':'')+c.L+' cd/m²'; }
+/* 그래프·표에 쓸 자료 이름 — 같은 이름에 휘도가 여럿이면 휘도를 덧붙인다 */
+function condName(r){
+  if(!r.name) return null;
+  return RESULTS.filter(x=>x.name===r.name).length>1 ? `${r.name} · ${r.L} cd/m²` : r.name;
+}
+function multiData(){ return new Set(RESULTS.map(r=>r.name||'')).size>1; }
+/* 임상 정점 — 반복 측정이 있으면 주파수별 평균이 가장 큰 점 */
+function clinicalPeak(r){
+  if(r.means&&r.means.length){ let b=r.means[0]; r.means.forEach(m=>{ if(m.mean>b.mean) b=m; }); return {f:b.f,S:b.mean}; }
+  let bi=0; for(let i=1;i<r.y.length;i++) if(r.y[i]>r.y[bi]) bi=i;
+  return {f:r.u[bi], S:r.y[bi]};
+}
+function updateGroupNote(){
+  const el=document.getElementById('groupNote'); if(!el) return;
+  const conds=buildConds(1), multi=conds.filter(c=>c.reps>1);
+  if(!multi.length){ el.textContent='같은 자료·같은 휘도의 행이 없습니다. 각 행을 따로 맞춤합니다.'; return; }
+  el.innerHTML='<b>같은 휘도 행 묶음:</b> '+multi.map(c=>`${esc(condTag(c))} ${c.reps}행 → ${c.u.length}점`).join(' · ')
+    +' — 이 휘도들은 측정점 전부를 한 번에 맞춤합니다.';
+}
+
+function getFreqs(){
+  return document.getElementById('freqs').value.split(/[,\s]+/)
+    .map(s=>parseFloat(s)).filter(v=>isFinite(v)&&v>0);
+}
+function renderTable(){
+  const F=getFreqs(), t=document.getElementById('dataTable');
+  let h='<thead><tr><th>자료 이름</th><th>휘도 L (cd/m²)</th>';
+  F.forEach(f=>h+=`<th>${f} cpd</th>`);
+  h+='<th></th></tr></thead><tbody>';
+  rows.forEach((r,i)=>{
+    h+=`<tr><td><input type="text" data-r="${i}" data-c="name" value="${esc(r.name||'')}" placeholder="(없음)" style="width:170px"></td>`
+     +`<td><input type="number" step="0.1" data-r="${i}" data-c="L" value="${r.L===null||r.L===undefined?'':r.L}" style="width:110px"></td>`;
+    for(let c=0;c<F.length;c++){
+      const v = r.v[c]===undefined||r.v[c]===null ? '' : r.v[c];
+      h+=`<td><input type="number" step="0.1" data-r="${i}" data-c="${c}" value="${v}" style="width:88px"></td>`;
+    }
+    h+=`<td style="text-align:center"><button class="mini" data-del="${i}">삭제</button></td></tr>`;
+  });
+  t.innerHTML = h+'</tbody>';
+  t.querySelectorAll('input').forEach(inp=>{
+    inp.addEventListener('input',e=>{
+      const i=+e.target.dataset.r, c=e.target.dataset.c;
+      const val = e.target.value===''? null : parseFloat(e.target.value);
+      if(c==='name') rows[i].name=e.target.value.trim();
+      else if(c==='L') rows[i].L=val; else rows[i].v[+c]=val;
+      updateGroupNote();
+      const ps=document.getElementById('preset'); if(ps&&ps.value){ ps.value=''; document.getElementById('presetNote').innerHTML=''; }
+    });
+  });
+  updateGroupNote();
+  t.querySelectorAll('button[data-del]').forEach(b=>{
+    b.addEventListener('click',e=>{
+      if(rows.length<=1){ rows=[{L:null,v:[]}]; } else rows.splice(+e.target.dataset.del,1);
+      renderTable();
+    });
+  });
+}
+document.getElementById('addRow').onclick=()=>{ const last=rows[rows.length-1]; rows.push({name:last&&last.name||'',L:null,v:[]}); renderTable(); };
+document.getElementById('clearData').onclick=()=>{ rows=[{L:null,v:[]}]; LOADED_KEY=''; renderTable(); };
+document.getElementById('fillDemo').onclick=()=>{
+  document.getElementById('preset').value='lee2012'; applyPreset('lee2012');
+};
+document.getElementById('freqs').addEventListener('input', renderTable);
+/* 예시 자료 — 발표된 논문의 표에서 옮긴 값. log CS 자료는 10^(평균 log CS)로 환산(기하평균). */
+const PRESETS={
+  lee2012:{freqs:[1.5,3,6,12,18], rows:[[120,[66.2,91.7,109.3,62.7,27.5]],[100,[65.8,91.7,109.3,58.1,25.9]],[80,[66.2,87.5,107.3,55.7,25.5]],[40,[65.4,79.3,85.0,43.0,16.6]],[10,[59.5,68.8,63.5,26.1,8.9]]], binoc:true,
+    cite:'이은진 외. 명소시 상태에서 휘도 감소에 따른 대비감도 변화. 한국안광학회지 2012;17(4):411–417, Table 2.',
+    cond:'Vistech FACT, 120·100·80·40·10 cd/m², 양안, N = 63 (23.0 ± 2.6세). 값은 선형 대비감도의 산술평균.'},
+  bambo2016e:{freqs:[3,6,12,18], rows:[[85,[50.1, 74.1, 28.2, 10.5]]], binoc:false, x0:0.895, shape:'circle',
+    cite:'Bambo MP, et al. Evaluation of contrast sensitivity, chromatic vision, and reading ability in patients with primary open angle glaucoma. J Ophthalmol 2016;2016:7074016, Table 3. DOI 10.1155/2016/7074016.',
+    cond:'CSV-1000E, 시표 휘도 85 cd/m²(CSV-1000 자동 보정값; 원문의 120 cd/m²는 검사 때의 실내 조명), 검사거리 2.5 m(원문 표기), 단안, 초기 시야결손군 N = 94 (65.1 ± 9.4세), 대조군 없음. 원문 log CS 1.70·1.87·1.45·1.02를 10^x로 환산. X₀ = 0.895°(원형 시야): CSV-1000 패치 지름 1.5 in와 권장 거리 8 ft로 구함(Kelly 등 2012).'},
+  bambo2016m:{freqs:[3,6,12,18], rows:[[85,[32.4, 47.9, 17.4, 5.4]]], binoc:false, x0:0.895, shape:'circle',
+    cite:'Bambo MP, et al. J Ophthalmol 2016;2016:7074016, Table 3 (moderate defect).',
+    cond:'CSV-1000E, 시표 휘도 85 cd/m²(원문의 120 cd/m²는 실내 조명), 검사거리 2.5 m(원문 표기), 단안, 중등도 시야결손군 N = 27 (66.4 ± 10.0세). 원문 log CS 1.51·1.68·1.24·0.73을 10^x로 환산. X₀ = 0.895°(원형 시야): CSV-1000 패치 지름 1.5 in와 권장 거리 8 ft로 구함(Kelly 등 2012).'},
+  savini2019pre:{freqs:[1.5,3,6,12,18], rows:[[125,[75.9, 83.2, 26.9, 6.2, 4.4]]], binoc:false, x0:3.9, shape:'circle',
+    cite:'Savini G, Calossi A, Schiano-Lomoriello D, Barboni P. Precision and normative values of a new computerized chart for contrast sensitivity testing. Sci Rep 2019;9:16537, Table 3. DOI 10.1038/s41598-019-52987-9.',
+    cond:'CSO Vision Chart 사인파 격자, 배경 125 cd/m², 4 m, 단안, 백내장 N = 15 (78.9 ± 5.4세), 수술 전. 원문 log CS 1.88·1.92·1.43·0.79·0.64를 10^x로 환산. 원문 Methods: 격자는 원형 판에 표시되며 크기 5.4° × 4.3°, 대비가 온전한 중앙 영역 3.9°. 이에 따라 X₀ = 3.9°, 원형 시야로 둠.'},
+  savini2019post:{freqs:[1.5,3,6,12,18], rows:[[125,[114.8, 138.0, 114.8, 43.7, 20.9]]], binoc:false, x0:3.9, shape:'circle',
+    cite:'Savini G, et al. Sci Rep 2019;9:16537, Table 3 (postoperative).',
+    cond:'같은 환자 수술 후 1개월. 원문 log CS 2.06·2.14·2.06·1.64·1.32를 10^x로 환산. X₀ = 3.9°, 원형 시야(수술 전과 같음).'},
+  bang18b:{freqs:[3, 6, 12, 18], rows:[[85, [27.32, 36.68, 15.2, 5.65]]], binoc:false, x0:0.895, shape:'circle',
+    cite:"Bang SK, Kim ES, Kim JW, Shin JP, Lee JE, Yu HG, Huh K, Yu SY. 중기 나이관련황반변성 환자에서 항산화영양제 복용 후 장기 관찰 결과. 대한안과학회지 2018;59(12):1152–1159. DOI 10.3341/jkos.2018.59.12.1152, Table 2.",
+    cond:"CSV-1000(VectorVision), 단안, 최대 교정, 중기 나이관련황반변성 55명 79안(72.46 ± 7.16세), 항산화영양제 복용 기준시점. 값은 선형 대비감도 산술평균. <b>원문에 휘도가 없어 CSV-1000 표준 시표 휘도 85 cd/m²를 가정함.</b> 검사거리는 원문에 없음. X₀ = 0.895°(원형 시야): CSV-1000 패치 지름 1.5 in와 권장 거리 8 ft로 구함(Kelly 등 2012). 한 환자의 양안이 포함됨(79안/55명). 18 cpd는 검사표 하한 부근. 대조군 없음."},
+  liu2018erm:{freqs:[1.5,3,6,12,18], rows:[[85,[31.55,33.52,28.73,4.61,0.86]]], binoc:false, x0:1.7, shape:'circle',
+    cite:'Liu L, Wang Y, Liu J, Liu W. Retinal-image quality and contrast sensitivity function in eyes with epiretinal membrane: a cross-sectional observational clinical study. BMC Ophthalmol 2018;18:290, Table 1. DOI 10.1186/s12886-018-0957-1.',
+    cond:'Optec 6500 FACT, 85 cd/m², 2.5 m, 단안, 자연동공, 특발성 망막앞막 N = 44 (63.7 ± 8.4세). 값은 선형 대비감도의 산술평균(12·18 cpd는 측정 하한 근처). X₀ = 1.7°(원형 시야): 원문에 시표 크기가 없어 제조사(Stereo Optical) F.A.C.T. 부록의 격자 패치 크기 1.7°를 씀.'},
+  liu2018fellow:{freqs:[1.5,3,6,12,18], rows:[[85,[50.45,64.23,65.41,28.16,9.39]]], binoc:false, x0:1.7, shape:'circle',
+    cite:'Liu L, et al. BMC Ophthalmol 2018;18:290, Table 1 (fellow eyes).',
+    cond:'같은 환자의 반대편 정상안 N = 44. Optec 6500 FACT, 85 cd/m², 2.5 m, 단안. X₀ = 1.7°(원형 시야): 원문에 시표 크기가 없어 제조사(Stereo Optical) F.A.C.T. 부록의 격자 패치 크기 1.7°를 씀.'},
+  wang2017ma:{freqs:[1.5,3,6,12,18], rows:[[85,[47.49,88.82,77.66,38.13,9.04]]], binoc:false, x0:1.7, shape:'circle',
+    cite:'Wang G, Zhao C, Ding Q, Wang P. An assessment of the contrast sensitivity in patients with ametropic and anisometropic amblyopia in achieving the corrected visual acuity of 1.0. Sci Rep 2017;7:42043, Table 1. DOI 10.1038/srep42043.',
+    cond:'Optec 6500 FACT, 85 cd/m²(명소시), 6 m 상당, 단안, 굴절성 약시 소아 N = 34 (8.5 ± 1.9세, 교정시력 1.0 도달 후). 값은 선형 대비감도의 산술평균. 원문은 3 cd/m²(원문 표기 scotopic)에서도 측정하였으나, 박명시이므로 넣지 않음. X₀ = 1.7°(원형 시야): 원문에 시표 크기가 없어 제조사(Stereo Optical) F.A.C.T. 부록의 격자 패치 크기 1.7°를 씀.'},
+  wang2017nc:{freqs:[1.5,3,6,12,18], rows:[[85,[45.91,97.91,78.02,40.14,14.66]]], binoc:false, x0:1.7, shape:'circle',
+    cite:'Wang G, et al. Sci Rep 2017;7:42043, Table 1 (normal controls).',
+    cond:'소아 정상 대조군 N = 22 (8.2 ± 1.5세). Optec 6500 FACT, 85 cd/m², 단안. X₀ = 1.7°(원형 시야): 원문에 시표 크기가 없어 제조사(Stereo Optical) F.A.C.T. 부록의 격자 패치 크기 1.7°를 씀.'},
+};
+let presetSetX0=false;
+function applyPreset(key){
+  const P=PRESETS[key], note=document.getElementById('presetNote');
+  if(!P){ note.innerHTML=''; return; }
+  document.getElementById('freqs').value=P.freqs.join(', ');
+  rows=P.rows.map(r=>({L:r[0], v:r[1].slice()}));
+  LOADED_KEY=key; setDevice(deviceOf(key));
+  document.getElementById('c_binoc').value=P.binoc?'1':'0';
+  const fourPt=P.freqs.length<=4; document.getElementById('fx_eta').checked=fourPt;
+  let x0msg='';
+  if(P.x0){            // 원문에 시표 크기가 밝혀진 자료: X0를 직접 입력
+    document.querySelector('input[name=x0mode][value=direct]').checked=true;
+    document.getElementById('c_shape').value=P.shape||'circle';
+    document.getElementById('c_X0').value=String(P.x0);
+    if(P.y0) document.getElementById('c_Y0').value=String(P.y0);
+    syncX0(); presetSetX0=true;
+    x0msg='<br><b>X₀</b> 원문의 시표 크기에 따라 '+P.x0+'°('+((P.shape||'circle')==='circle'?'원형':'직사각형')+' 시야)로 바꾸었습니다.';
+  } else {
+    if(presetSetX0){   // 앞서 예시 자료가 바꾼 X0를 기본값(Lee 등 2012, 9 cm·300 cm)으로 되돌림
+      ['c_h','c_v','c_D','c_X0','c_Y0','c_shape'].forEach(id=>document.getElementById(id).value=DEFAULT_CONST[id]);
+      document.querySelector('input[name=x0mode][value=calc]').checked=true;
+      syncX0(); presetSetX0=false;
+    }
+    x0msg='<br><b>X₀</b> 현재 값 '+document.getElementById('c_X0').value+'°를 씁니다(기본값은 Lee 등 2012의 1.72°).';
+  }
+  renderTable();
+  note.innerHTML='<b>출처</b> '+P.cite+'<br><b>조건</b> '+P.cond+x0msg+(fourPt?'<br><b>주의</b> 4점 자료(CSV-1000)이므로 4번에서 η 고정(Barten 대표값 3 %)을 자동으로 켰습니다. 이 검사표의 3 → 6 cpd 상승이 FACT 자료보다 가팔라 Barten 모델의 적합(R²)이 FACT 자료보다 낮게 나옵니다.':'')
+    +'<br><span style="color:var(--warn)">평균 log CS의 역변환은 기하평균이므로 산술평균 대비감도와 다릅니다. 인용할 때 그 점을 적으십시오.</span>';
+  if(typeof clearScopeMarks==='function') clearScopeMarks();
+  document.getElementById('status').textContent='예시 자료를 불러왔습니다: '+document.getElementById('preset').selectedOptions[0].textContent;
+}
+document.getElementById('preset').addEventListener('change',e=>applyPreset(e.target.value));
+
+/* ── 검사 장비에 따른 정상범위 ───────────────────────────
+   FACT: 프로그램 기본 정상범위(그래프의 회색 음영)
+   CSV-1000: 정상인 평균 ± 표준편차(Pomerance와 Evans, 1994)        */
+const DEVICE_BAND={
+  fact:{name:'FACT', f:'1.5, 3, 6, 12, 18', hi:'90, 129, 142, 95, 52', lo:'33, 49, 55, 17, 6'},
+  csv:{name:'CSV-1000', f:'3, 6, 12, 18', hi:'50.70, 86.70, 52.00, 16.33', lo:'24.83, 38.19, 18.37, 4.10'},
+  none:null};
+let LOADED_KEY='lee2012';
+function presetText(key){ const o=document.querySelector(`#preset option[value="${key}"]`); return o? o.textContent : ''; }
+function presetShort(key){ return presetText(key).split(' — ')[0].trim() || key; }
+function deviceOf(key){
+  const t=presetText(key)+' '+((PRESETS[key]&&PRESETS[key].cond)||'');
+  if(/CSV-1000|CST-1000/.test(t)) return 'csv';
+  if(/FACT|F\.A\.C\.T|Optec|OPTEC|FVA/.test(t)) return 'fact';
+  return 'none';
+}
+function setDevice(dev){
+  const B=DEVICE_BAND[dev], g=id=>document.getElementById(id);
+  g('device').value=dev;
+  if(B){ g('bandF').value=B.f; g('bandHi').value=B.hi; g('bandLo').value=B.lo; g('bandShow').value='1'; g('bandLbl').textContent='정상범위 — '+B.name; }
+  else { g('bandShow').value='0'; g('bandLbl').textContent='정상범위 — 없음'; }
+}
+document.getElementById('device').addEventListener('change',e=>{ setDevice(e.target.value); if(RESULTS.length) drawAll(); });
+
+/* ── 다른 자료를 표에 덧붙이기 ─────────────────────────── */
+(function(){
+  const sel=document.getElementById('presetAdd');
+  sel.innerHTML=document.getElementById('preset').innerHTML;
+  sel.options[0].textContent='— 추가할 자료 고르기 —'; sel.value='';
+})();
+document.getElementById('addPreset').onclick=()=>{
+  const key=document.getElementById('presetAdd').value, P=PRESETS[key], note=document.getElementById('presetNote');
+  if(!P){ document.getElementById('status').textContent='추가할 자료를 고르십시오.'; return; }
+  const F0=getFreqs();
+  const hasData=rows.some(r=>isFinite(r.L)&&r.L>0&&r.v.some(v=>isFinite(v)&&v>0));
+  if(!hasData) rows=[];
+  else if(rows.every(r=>!r.name)){ const nm0=LOADED_KEY&&PRESETS[LOADED_KEY]? presetShort(LOADED_KEY) : '자료 1'; rows.forEach(r=>r.name=nm0); }
+  const F=[...new Set([...F0,...P.freqs])].sort((a,b)=>a-b);
+  rows.forEach(r=>{ r.v=F.map(f=>{ const j=F0.indexOf(f); return j>=0&&r.v[j]!==undefined? r.v[j] : null; }); });
+  let nm=presetShort(key), n=2; const base=nm;
+  while(rows.some(r=>r.name===nm)) nm=base+' ('+(n++)+')';
+  P.rows.forEach(rw=>rows.push({name:nm, L:rw[0], v:F.map(f=>{ const j=P.freqs.indexOf(f); return j>=0? rw[1][j] : null; })}));
+  document.getElementById('freqs').value=F.join(', ');
+  const diffs=[];
+  if((document.getElementById('c_binoc').value==='1')!==!!P.binoc) diffs.push('양안/단안');
+  if(P.x0 && Math.abs(+document.getElementById('c_X0').value-P.x0)>1e-9) diffs.push('X₀('+P.x0+'°)');
+  if((P.freqs.length<=4)!==document.getElementById('fx_eta').checked) diffs.push('η 고정');
+  if(!hasData){ setDevice(deviceOf(key)); }
+  const dv=deviceOf(key), dNow=document.getElementById('device').value;
+  let msg='<br><b>추가한 자료</b> '+esc(nm)+' — '+P.cite;
+  if(diffs.length) msg+='<br><span style="color:var(--warn)">추가한 자료의 '+diffs.join(', ')+' 조건이 지금 설정과 다릅니다. 맞춤에는 지금 설정(2번 고정상수, 4번 η 고정)이 모든 자료에 함께 쓰입니다.</span>';
+  if(dv!==dNow) msg+='<br><span style="color:var(--warn)">추가한 자료의 검사 장비가 먼저 불러온 자료와 다릅니다. 정상범위 음영은 지금 고른 검사 장비('+(DEVICE_BAND[dNow]?DEVICE_BAND[dNow].name:'없음')+')를 따릅니다.</span>';
+  note.innerHTML=(hasData? note.innerHTML : '')+msg;
+  renderTable();
+  if(typeof clearScopeMarks==='function') clearScopeMarks();
+  document.getElementById('presetAdd').value='';
+  document.getElementById('status').textContent='자료를 표에 추가하였습니다: '+nm+'. [맞춤 실행]을 누르십시오.';
+};
+
+
+/* X0 자동 계산 */
+function syncX0(){
+  const mode=document.querySelector('input[name=x0mode]:checked').value;
+  const shape=document.getElementById('c_shape').value, rect=(shape==='rect');
+  document.querySelectorAll('.rectOnly').forEach(e=>e.style.display=rect?'':'none');
+  const h=+document.getElementById('c_h').value, v=+document.getElementById('c_v').value, D=+document.getElementById('c_D').value;
+  const el=document.getElementById('c_X0'), elY=document.getElementById('c_Y0');
+  const note=document.getElementById('x0note');
+  const ang=x=>2*Math.atan(x/(2*D))*180/Math.PI;
+  if(mode==='calc'){
+    el.readOnly=true; elY.readOnly=true;
+    if(h>0&&D>0){
+      const raw=ang(h); el.value=raw.toFixed(2);
+      let t=`계산값 X₀ = 2·arctan(${h}/(2×${D})) = <b>${raw.toFixed(5)}°</b> → 반올림 <b>${raw.toFixed(2)}°</b>`;
+      if(rect&&v>0){ const ry=ang(v); elY.value=ry.toFixed(2); t+=` · Y₀ = 2·arctan(${v}/(2×${D})) = <b>${ry.toFixed(5)}°</b> → <b>${ry.toFixed(2)}°</b>`; }
+      note.innerHTML=t+(rect?' · 식에서는 X₀²을 X₀·Y₀로 바꾸어 씁니다(Barten p.28).':'');
+    } else note.textContent='';
+  } else {
+    el.readOnly=false; elY.readOnly=false;
+    if(h>0&&D>0){
+      const raw=ang(h);
+      note.innerHTML=`직접 입력 중입니다. 가로 ${h} cm·검사거리 ${D} cm의 계산값은 <b>${raw.toFixed(5)}°</b>(반올림 ${raw.toFixed(2)}°)`
+        +(rect&&v>0?`, 세로 ${v} cm는 <b>${ang(v).toFixed(5)}°</b>(반올림 ${ang(v).toFixed(2)}°)`:'')+'입니다.';
+    } else note.textContent='';
+  }
+}
+document.querySelectorAll('input[name=x0mode]').forEach(r=>r.addEventListener('change',syncX0));
+['c_h','c_v','c_D'].forEach(id=>document.getElementById(id).addEventListener('input',syncX0));
+document.getElementById('c_shape').addEventListener('change',syncX0);
+
+const DEFAULT_CONST = {c_h:'9', c_v:'9', c_D:'300', c_X0:'1.72', c_Y0:'1.72', c_T:'0.1', c_Xmax:'12',
+  c_Nmax:'15', c_Phi0:'3e-8', c_Cab:'0.08', c_u0:'7', c_p:'1.247e6', c_binoc:'1',
+  c_shape:'circle'};
+document.getElementById('resetConst').onclick=()=>{
+  for(const id in DEFAULT_CONST) document.getElementById(id).value = DEFAULT_CONST[id];
+  document.querySelector('input[name=x0mode][value=calc]').checked = true;
+  syncX0();
+  document.getElementById('status').textContent='고정상수를 기본값으로 되돌렸습니다.';
+};
+
+function readConstants(){
+  const g=id=>parseFloat(document.getElementById(id).value);
+  const X0=g('c_X0'), Y0=g('c_Y0'), shape=document.getElementById('c_shape').value;
+  return {
+    X0:X0, Y0:Y0, shape:shape,
+    Xsq: shape==='circle'? Math.PI/4*X0*X0 : (shape==='rect'? X0*Y0 : X0*X0),
+    T:g('c_T'), Xmax:g('c_Xmax'), Nmax:g('c_Nmax'),
+    Phi0:parseFloat(document.getElementById('c_Phi0').value),
+    Cab:g('c_Cab'), u0:g('c_u0'),
+    p:parseFloat(document.getElementById('c_p').value),
+    binoc: document.getElementById('c_binoc').value==='1'
+  };
+}
+
+/* ══════════════════════════════════════════════════════════════
+   4) 그리기 (자체 SVG, 로그–로그)
+   ══════════════════════════════════════════════════════════════ */
+const SYMBOLS=['triangle','square','star','diamond','circle','triangleDown','plusbox'];
+const COLORS =['#2f5d8a','#8a4b2f','#3f7050','#6a4a86','#8a7020','#356e76','#8a3f5a'];
+const SVGNS='http://www.w3.org/2000/svg';
+function el(n,a){const e=document.createElementNS(SVGNS,n);for(const k in a)e.setAttribute(k,a[k]);return e;}
+
+function symbolNode(kind,x,y,s,stroke,fill){
+  const h=s/2, a={fill:fill||'none',stroke:stroke,'stroke-width':1.4,'stroke-linejoin':'round'};
+  switch(kind){
+    case 'circle':   return el('circle',Object.assign({cx:x,cy:y,r:h},a));
+    case 'square':   return el('rect',Object.assign({x:x-h,y:y-h,width:s,height:s},a));
+    case 'diamond':  return el('polygon',Object.assign({points:`${x},${y-h} ${x+h},${y} ${x},${y+h} ${x-h},${y}`},a));
+    case 'triangle': return el('polygon',Object.assign({points:`${x},${y-h*1.1} ${x+h},${y+h*0.75} ${x-h},${y+h*0.75}`},a));
+    case 'triangleDown': return el('polygon',Object.assign({points:`${x},${y+h*1.1} ${x+h},${y-h*0.75} ${x-h},${y-h*0.75}`},a));
+    case 'plusbox':  {const g=el('g',{});g.appendChild(el('rect',Object.assign({x:x-h,y:y-h,width:s,height:s},a)));
+                      g.appendChild(el('line',{x1:x-h,y1:y,x2:x+h,y2:y,stroke:stroke,'stroke-width':1.1}));
+                      return g;}
+    case 'star':{
+      let pts=[];
+      for(let i=0;i<10;i++){
+        const r = i%2===0 ? h*1.15 : h*0.48;
+        const t = -Math.PI/2 + i*Math.PI/5;
+        pts.push(`${(x+r*Math.cos(t)).toFixed(2)},${(y+r*Math.sin(t)).toFixed(2)}`);
+      }
+      return el('polygon',Object.assign({points:pts.join(' ')},a));
+    }
+  }
+}
+function fmtTick(v){
+  if(v>=1) return String(+v.toPrecision(3));
+  return String(+v.toPrecision(2));
+}
+function drawPlot(svg, series, opt){
+  while(svg.firstChild) svg.removeChild(svg.firstChild);
+  const W=+svg.viewBox.baseVal.width, H=+svg.viewBox.baseVal.height;
+  const fs = (opt.fs||12) * (opt.small?0.88:1);
+  const SS=(opt.sym||9)*(opt.small?0.85:1);
+  const ylines=splitLabel(opt.ylabel);
+  const m={l:Math.round(28+fs*2.7+(ylines.length>1?fs*1.15:0)), r:opt.small?14:18,
+           t:opt.small?12:14, b:Math.round(20+fs*2.4)};
+  const pw=W-m.l-m.r, ph=H-m.t-m.b;
+  const xlog=(opt.xscale||'log')==='log';
+  const lx0=xlog?Math.log10(opt.xmin):opt.xmin, lx1=xlog?Math.log10(opt.xmax):opt.xmax;
+  const ly0=Math.log10(opt.ymin), ly1=Math.log10(opt.ymax);
+  const X=u=>m.l+((xlog?Math.log10(u):u)-lx0)/(lx1-lx0)*pw;
+  const Y=s=>m.t+ph-(Math.log10(s)-ly0)/(ly1-ly0)*ph;
+
+  // FACT 정상범위 음영 (눈금보다 먼저 깔아 뒤에 놓는다)
+  if(opt.band && opt.band.u.length>1){
+    const B=opt.band, cy=v=>Math.min(Math.max(v,opt.ymin),opt.ymax);
+    let d='';
+    B.u.forEach((u,i)=>{ d += (i===0?'M':'L')+X(u).toFixed(1)+' '+Y(cy(B.hi[i])).toFixed(1); });
+    for(let i=B.u.length-1;i>=0;i--) d += 'L'+X(B.u[i]).toFixed(1)+' '+Y(cy(B.lo[i])).toFixed(1);
+    svg.appendChild(el('path',{d:d+'Z',fill:'#e6e6e6',stroke:'none'}));
+  }
+  const gGrid=el('g',{}); svg.appendChild(gGrid);
+  const ticks=(a,b)=>{const out=[];
+    for(let d=Math.floor(a); d<=Math.ceil(b); d++)
+      for(const mlt of [1,2,3,4,5,6,7,8,9]){
+        const v=mlt*Math.pow(10,d);
+        if(Math.log10(v)>=a-1e-9 && Math.log10(v)<=b+1e-9) out.push({v:v,major:mlt===1});
+      }
+    return out;};
+  // 가로축 눈금: 임상 검사의 측정 공간주파수(1.5, 3, 6, 12, 18 cpd)에 이름을 붙인다
+  const XL=[0.5,1,1.5,3,6,12,18,30,50], isXL=v=>XL.some(q=>Math.abs(v-q)<1e-6);
+  const inX=v=>Math.log10(v)>=lx0-1e-9&&Math.log10(v)<=lx1+1e-9;
+  const xTicks = xlog ? ticks(lx0,lx1).filter(t=>!isXL(t.v)).map(t=>({v:t.v,major:false}))
+                          .concat(XL.filter(inX).map(v=>({v:v,major:true})))
+                      : niceTicks(opt.xmin,opt.xmax,6).map(v=>({v:v,major:true}));
+  xTicks.forEach(t=>{
+    const x=X(t.v);
+    gGrid.appendChild(el('line',{x1:x,y1:m.t,x2:x,y2:m.t+ph,stroke:t.major?'#e2e5e9':'#f1f3f5','stroke-width':1}));
+    gGrid.appendChild(el('line',{x1:x,y1:m.t+ph,x2:x,y2:m.t+ph+(t.major?6:3),stroke:'#5b626b','stroke-width':1}));
+    if(!xlog || t.major){
+      const lab=el('text',{x:x,y:m.t+ph+fs+7,'text-anchor':'middle','font-size':fs,fill:'#4a5058'});
+      lab.textContent=fmtTick(t.v); gGrid.appendChild(lab);
+    }
+  });
+  ticks(ly0,ly1).forEach(t=>{
+    const y=Y(t.v);
+    gGrid.appendChild(el('line',{x1:m.l,y1:y,x2:m.l+pw,y2:y,stroke:t.major?'#e2e5e9':'#f1f3f5','stroke-width':1}));
+    gGrid.appendChild(el('line',{x1:m.l-(t.major?6:3),y1:y,x2:m.l,y2:y,stroke:'#5b626b','stroke-width':1}));
+    if(t.major){
+      const lab=el('text',{x:m.l-9,y:y+fs*0.35,'text-anchor':'end','font-size':fs,fill:'#4a5058'});
+      lab.textContent=fmtTick(t.v); gGrid.appendChild(lab);
+    }
+  });
+  svg.appendChild(el('rect',{x:m.l,y:m.t,width:pw,height:ph,fill:'none',stroke:'#5b626b','stroke-width':1.2}));
+
+  const xt=el('text',{x:m.l+pw/2,y:H-Math.max(5,fs*0.45),'text-anchor':'middle',
+    'font-size':fitTextSize(opt.xlabel,fs+1,pw*0.98),fill:'#16181d'});
+  xt.textContent=opt.xlabel; svg.appendChild(xt);
+  const ytx=Math.round(fs*1.15), ycy=m.t+ph/2;
+  const ylongest=ylines.reduce((a,b)=>a.length>b.length?a:b,'');
+  const yfs=fitTextSize(ylongest,fs+1,ph*0.98);
+  const yt=el('text',{x:ytx,y:ycy,'text-anchor':'middle','font-size':yfs,fill:'#16181d',
+    transform:`rotate(-90 ${ytx} ${ycy})`});
+  ylines.forEach((ln,i)=>{
+    const ts=el('tspan',{x:ytx,dy:(i===0?0:yfs*1.12).toFixed(2)});
+    ts.textContent=ln; yt.appendChild(ts);
+  });
+  svg.appendChild(yt);
+
+  // 정점 수치 글자를 놓을 때 피해야 할 자리: 측정점 기호와 곡선
+  const OBS=[], HITS=[];
+  series.forEach(s=>{
+    if(s.ghost) return;
+    (s.pts||[]).forEach(p=>{ if(p.y>=opt.ymin&&p.y<=opt.ymax) OBS.push({x:X(p.x),y:Y(p.y),r:SS*0.62+2,w:10}); });
+    if(s.curve) for(let j=0;j<=80;j++){
+      const tt=lx0+(lx1-lx0)*j/80, u=xlog?Math.pow(10,tt):tt, v=s.curve(u);
+      if(isFinite(v)&&v>=opt.ymin&&v<=opt.ymax) OBS.push({x:X(u),y:Y(v),r:1.5,w:1});
+    }
+    if(s.peak) OBS.push({x:X(s.peak.f),y:Y(s.peak.S),r:SS*0.5+2,w:10});
+  });
+  function placeLabel(px,py,w,h){
+    const g=SS*0.7, C=[[px+g,py-g],[px-g-w,py-g],[px-w/2,py-g-3],[px+g,py+g+h],[px-g-w,py+g+h],[px-w/2,py+g+h+3],
+                       [px+g*2.2,py-g*2.2],[px-g*2.2-w,py-g*2.2],[px+g*2.2,py+g*2.2+h],[px-g*2.2-w,py+g*2.2+h],
+                       [px-w/2,py-g*3.2-3],[px-w/2,py-g*4.5-3]];
+    let best=null;
+    C.forEach((c,ci)=>{
+      const x0=c[0], y0=c[1]-h*0.82, x1=x0+w, y1=y0+h;
+      let sc=ci*0.01;
+      if(x0<m.l+2||x1>m.l+pw-2||y0<m.t+2||y1>m.t+ph-2) sc+=50;
+      OBS.forEach(o=>{ const dx=Math.max(x0-o.x,0,o.x-x1), dy=Math.max(y0-o.y,0,o.y-y1);
+        if(dx*dx+dy*dy<o.r*o.r) sc+=o.w; });
+      if(!best||sc<best.sc) best={x:c[0],y:c[1],sc:sc};
+    });
+    return best;
+  }
+
+  series.forEach((s,i)=>{
+    if(s.ghost){                                   // 참고용 옅은 곡선
+      let dg='';
+      const N=300;
+      for(let j=0;j<=N;j++){
+        const tt=lx0+(lx1-lx0)*j/N;
+        const u=xlog?Math.pow(10,tt):tt, v=s.curve(u);
+        if(!isFinite(v)||v<=0) continue;
+        dg += (dg===''?'M':'L')+X(u).toFixed(1)+' '+Y(Math.min(Math.max(v,opt.ymin),opt.ymax)).toFixed(1);
+      }
+      svg.appendChild(el('path',{d:dg,fill:'none',stroke:'#c3c8cf','stroke-width':1,
+        'stroke-dasharray':'3 3'}));
+      return;
+    }
+    const si = (s.symIdx===undefined? i : s.symIdx);
+    const col = s.color || (opt.bw ? '#16181d' : COLORS[si%COLORS.length]);
+    const sym = SYMBOLS[si%SYMBOLS.length];
+    // 곡선 (s.curve가 없으면 측정점만)
+    let dstr='', penUp=false, lastOut=null;
+    const N=400;
+    if(s.curve) for(let j=0;j<=N;j++){
+      const tt=lx0+(lx1-lx0)*j/N;
+      const u=xlog?Math.pow(10,tt):tt, v=s.curve(u);
+      if(!isFinite(v)||v<=0) continue;
+      // 축 범위 밖의 곡선은 그리지 않는다: 축 경계까지만 긋고 끊는다
+      const x=X(u), y=Y(Math.min(Math.max(v,opt.ymin),opt.ymax)), inR=(v>=opt.ymin&&v<=opt.ymax);
+      if(inR){
+        if(dstr===''||penUp) dstr += (lastOut? 'M'+lastOut+' L' : 'M');
+        else dstr += 'L';
+        dstr += x.toFixed(1)+' '+y.toFixed(1); penUp=false; lastOut=null;
+      } else {
+        if(!penUp && dstr!=='') dstr += 'L'+x.toFixed(1)+' '+y.toFixed(1);
+        penUp=true; lastOut=x.toFixed(1)+' '+y.toFixed(1);
+      }
+    }
+    if(dstr) svg.appendChild(el('path',{d:dstr,fill:'none',stroke:col,'stroke-width':opt.bw?1.4:2,
+      'stroke-dasharray': s.dashArr!==undefined ? s.dashArr : s.dash ? '6 3'
+        : (opt.bw && series.length>1 ? ['','4 3','1.5 2.5','7 3 1.5 3','9 4',''][i%6] : '')}));
+    // 반복 측정점 (작은 기호)
+    if(s.ptsSmall) s.ptsSmall.forEach(p=>{
+      if(p.y<opt.ymin||p.y>opt.ymax) return;
+      const n=symbolNode(sym, X(p.x), Y(p.y), SS*0.55, col, '#fff'); n.setAttribute('opacity','0.55');
+      svg.appendChild(n);
+    });
+    // 측정점 (반복 측정이 있으면 주파수별 평균)
+    s.pts.forEach(p=>{
+      if(p.y<opt.ymin||p.y>opt.ymax) return;
+      const n=symbolNode(sym, X(p.x), Y(p.y), SS, col, '#fff');
+      svg.appendChild(n);
+    });
+    // 정점
+    if(s.peak && s.peak.S>=opt.ymin && s.peak.S<=opt.ymax && s.peak.f>=opt.xmin && s.peak.f<=opt.xmax){
+      const px=X(s.peak.f), py=Y(s.peak.S);
+      svg.appendChild(el('circle',{cx:px,cy:py,r:SS*0.46,fill:col,stroke:'#fff','stroke-width':1.6}));
+      HITS.push(el('circle',{cx:px,cy:py,r:Math.max(SS*1.1,10),fill:'#000','fill-opacity':0,class:'pkhit',
+        'data-tip':[(s.tip||s.label||''),s.peak.f.toFixed(2),s.peak.S.toFixed(1),col].join('|')}));
+      if(opt.peakLabel){
+        const txt=`(${s.peak.f.toFixed(2)}, ${s.peak.S.toFixed(1)})`, w=txt.length*fs*0.62, h=fs;
+        const b=placeLabel(px,py,w,h);
+        const tx=el('text',{x:b.x.toFixed(1),y:b.y.toFixed(1),'font-size':fs,fill:'#16181d',
+          stroke:'#fff','stroke-width':Math.max(3,fs*0.22),'stroke-linejoin':'round','paint-order':'stroke'});
+        tx.textContent=txt;
+        svg.appendChild(tx);
+      }
+    }
+  });
+
+  // 범례
+  const lpos=opt.legendPos||'tl';
+  if(opt.legend && series.length && lpos!=='none'){
+    const items = opt.legendItems
+      || series.map((s,i)=>({label:s.label, symIdx:(s.symIdx===undefined? i : s.symIdx)}));
+    const longest=items.reduce((a,g)=>g.label.length>a.length?g.label:a,'');
+    const lfs=fitTextSize(longest, fs, pw*0.62);
+    const sw=Math.max(SS, lfs*0.7);
+    const lh=Math.max(lfs*1.4, SS*1.2);
+    const maxLen=longest.length;
+    const bw2=sw*1.85+maxLen*lfs*0.62+lfs*0.5, bh=items.length*lh+lfs*0.9;
+    const lx = lpos[1]==='r' ? m.l+pw-bw2-4 : m.l+10;
+    const ly = lpos[0]==='t' ? m.t+6+lfs : m.t+ph-6-bh+lfs;
+    svg.appendChild(el('rect',{x:lx-6,y:ly-lfs,width:bw2,height:bh,fill:'#ffffff',
+      'fill-opacity':0.92,stroke:'#d8dbe0','stroke-width':1,rx:4}));
+    items.forEach((g,i)=>{
+      const si=(g.symIdx===undefined? i : g.symIdx);
+      const col=g.color||(opt.bw?'#16181d':COLORS[si%COLORS.length]);
+      const cy=ly+i*lh-lfs*0.33;
+      if(g.lineDash!==undefined){                  // 선 + 기호
+        svg.appendChild(el('line',{x1:lx-2,y1:cy,x2:lx+sw*1.5+2,y2:cy,stroke:col,'stroke-width':1.8,'stroke-dasharray':g.lineDash}));
+        svg.appendChild(symbolNode(SYMBOLS[si%SYMBOLS.length], lx+sw*0.75, cy, SS, col, '#fff'));
+      } else if(g.line){                                  // 선 표시(실선·파선)
+        svg.appendChild(el('line',{x1:lx,y1:cy,x2:lx+sw*1.5,y2:cy,stroke:col,
+          'stroke-width':1.8,'stroke-dasharray': g.line==='dashed'?'5.5 3':''}));
+      } else {                                     // 기호 표시
+        svg.appendChild(symbolNode(SYMBOLS[si%SYMBOLS.length], lx+sw*0.75, cy, SS, col, '#fff'));
+      }
+      const t=el('text',{x:lx+sw*1.85,y:ly+i*lh,'font-size':lfs,fill:'#16181d'});
+      t.textContent=g.label; svg.appendChild(t);
+    });
+  }
+  HITS.forEach(h=>svg.appendChild(h));             // 정점에 커서를 대면 수치 표시 (맨 위에 놓는다)
+}
+
+/* ── FACT 정상범위 ─────────────────────────────────────── */
+function currentBand(){
+  if(document.getElementById('bandShow').value!=='1') return null;
+  const num=id=>document.getElementById(id).value.split(/[,\s]+/)
+                  .map(v=>parseFloat(v)).filter(v=>isFinite(v));
+  const F=num('bandF'), hi=num('bandHi'), lo=num('bandLo');
+  const n=Math.min(F.length, hi.length, lo.length);
+  if(n<2) return null;
+  return {u:F.slice(0,n), hi:hi.slice(0,n), lo:lo.slice(0,n)};
+}
+
+/* ── 글자 크기 ─────────────────────────────────────────── */
+function curFontSize(){
+  const v=+document.getElementById('fsize').value;
+  return (isFinite(v) && v>=5 && v<=40) ? v : 12;
+}
+function curSymSize(){
+  const v=+document.getElementById('symsize').value;
+  return (isFinite(v) && v>=2 && v<=40) ? v : 9;
+}
+/* 세로축 이름의 단위 괄호는 둘째 줄로 내린다 */
+function splitLabel(text){
+  const s=String(text||''), i=s.lastIndexOf(' (');
+  return (i>0 && s.endsWith(')')) ? [s.slice(0,i), s.slice(i+1)] : [s];
+}
+/* 축 이름이 그림 밖으로 나가면 그 글자만 줄인다 */
+function fitTextSize(text, size, avail){
+  const w=String(text).length*size*0.56;
+  return w>avail ? Math.max(7, size*avail/w) : size;
+}
+
+/* ── 축 이름 ───────────────────────────────────────────── */
+function currentLabels(){
+  const en = document.getElementById('axLang').value==='en';
+  return en ? {x1:'Spatial frequency (cpd)', y1:'Contrast sensitivity',
+               x2:'Luminance (cd/m²)', y2:'Peak spatial frequency (cpd)',
+               y3:'Peak contrast sensitivity',
+               modeled:'Fitted peak', measured:'Measured peak', fit:'Regression curve'}
+            : {x1:'공간주파수 (cpd)', y1:'대비감도',
+               x2:'휘도 (cd/m²)', y2:'정점공간주파수 (cpd)', y3:'정점대비감도',
+               modeled:'맞춤 정점', measured:'측정값의 정점', fit:'회귀곡선'};
+}
+
+/* ── 3매개변수 LM (일반형) ──────────────────────────────── */
+function lm3(resid, q0, iters){
+  let q=q0.slice(), r=resid(q), S=r.reduce((a,v)=>a+v*v,0), lam=1e-3;
+  if(!isFinite(S)) return {q:q, sse:Infinity};
+  for(let it=0; it<iters; it++){
+    const n=r.length, J=[];
+    for(let i=0;i<n;i++) J.push([0,0,0]);
+    for(let j=0;j<3;j++){
+      const h=Math.max(1e-7, Math.abs(q[j])*1e-6);
+      const qp=q.slice(), qm=q.slice(); qp[j]+=h; qm[j]-=h;
+      const rp=resid(qp), rm=resid(qm);
+      for(let i=0;i<n;i++) J[i][j]=(rp[i]-rm[i])/(2*h);
+    }
+    const A=[[0,0,0],[0,0,0],[0,0,0]], g=[0,0,0];
+    for(let i=0;i<n;i++) for(let a=0;a<3;a++){ g[a]+=J[i][a]*r[i];
+      for(let b=0;b<3;b++) A[a][b]+=J[i][a]*J[i][b]; }
+    let stepped=false, done=false;
+    for(let t=0;t<40;t++){
+      const Ad=[A[0].slice(),A[1].slice(),A[2].slice()];
+      for(let a=0;a<3;a++) Ad[a][a]+= lam*(A[a][a]>1e-300?A[a][a]:1);
+      const dq=solve3(Ad,[-g[0],-g[1],-g[2]]);
+      if(!dq){ lam*=10; continue; }
+      const qn=[q[0]+dq[0],q[1]+dq[1],q[2]+dq[2]];
+      if(!qn.every(isFinite)){ lam*=10; continue; }
+      const rn=resid(qn), Sn=rn.reduce((a,v)=>a+v*v,0);
+      if(isFinite(Sn) && Sn<S){
+        const rel=(S-Sn)/Math.max(S,1e-300);
+        q=qn; r=rn; S=Sn; lam=Math.max(lam/10,1e-12); stepped=true;
+        if(rel<1e-14) done=true;
+        break;
+      }
+      lam*=10; if(lam>1e14){ done=true; break; }
+    }
+    if(!stepped || done) break;
+  }
+  return {q:q, sse:S};
+}
+/* y = a·e^(−x/b) + c */
+function fitExpDecay(xs, ys){
+  const model=(q,x)=>q[0]*Math.exp(-x/Math.exp(q[1]))+q[2];
+  const resid=q=>xs.map((x,i)=>model(q,x)-ys[i]);
+  const ymax=Math.max(...ys), ymin=Math.min(...ys), xmax=Math.max(...xs);
+  let best=null;
+  for(const b0 of [xmax/8, xmax/4, xmax/2, xmax, xmax*2]){
+    for(const c0 of [ymax, ymax+(ymax-ymin)*0.1]){
+      const out=lm3(resid,[ymin-c0, Math.log(Math.max(b0,1e-6)), c0],400);
+      if(!best || out.sse<best.sse) best=out;
+    }
+  }
+  const a=best.q[0], b=Math.exp(best.q[1]), c=best.q[2];
+  const ybar=ys.reduce((s,v)=>s+v,0)/ys.length;
+  const sst=ys.reduce((s,v)=>s+(v-ybar)*(v-ybar),0);
+  return {a:a, b:b, c:c, sse:best.sse, r2: sst>0 ? 1-best.sse/sst : NaN,
+          f:x=>a*Math.exp(-x/b)+c};
+}
+
+/* ── 선형 축 그래프 ─────────────────────────────────────── */
+function niceTicks(min,max,n){
+  const span=max-min; if(!(span>0)) return [min];
+  const mag=Math.pow(10,Math.floor(Math.log10(span/n))), norm=span/n/mag;
+  const step=(norm<=1?1:norm<=2?2:norm<=2.5?2.5:norm<=5?5:10)*mag;
+  const out=[]; for(let v=Math.ceil(min/step)*step; v<=max+step*1e-9; v+=step) out.push(+v.toPrecision(12));
+  return out;
+}
+function drawLinPlot(svg, series, opt){
+  while(svg.firstChild) svg.removeChild(svg.firstChild);
+  const W=+svg.viewBox.baseVal.width, H=+svg.viewBox.baseVal.height;
+  const fs=opt.fs||12;
+  const SS=opt.sym||9;
+  const ylines=splitLabel(opt.ylabel);
+  const m={l:Math.round(26+fs*2.8+(ylines.length>1?fs*1.15:0)),r:16,t:14,
+           b:Math.round(20+fs*2.4)};
+  const pw=W-m.l-m.r, ph=H-m.t-m.b;
+  const X=v=>opt.xrev ? m.l+(opt.xmax-v)/(opt.xmax-opt.xmin)*pw
+                      : m.l+(v-opt.xmin)/(opt.xmax-opt.xmin)*pw;
+  const Y=v=>m.t+ph-(v-opt.ymin)/(opt.ymax-opt.ymin)*ph;
+  (opt.xticks || niceTicks(opt.xmin,opt.xmax,6)).forEach(v=>{
+    const x=X(v);
+    svg.appendChild(el('line',{x1:x,y1:m.t,x2:x,y2:m.t+ph,stroke:'#eceef1','stroke-width':1}));
+    svg.appendChild(el('line',{x1:x,y1:m.t+ph,x2:x,y2:m.t+ph+6,stroke:'#5b626b','stroke-width':1}));
+    const t=el('text',{x:x,y:m.t+ph+fs+7,'text-anchor':'middle','font-size':fs,fill:'#4a5058'});
+    t.textContent=String(+v.toPrecision(6)); svg.appendChild(t);
+  });
+  niceTicks(opt.ymin,opt.ymax,5).forEach(v=>{
+    const y=Y(v);
+    svg.appendChild(el('line',{x1:m.l,y1:y,x2:m.l+pw,y2:y,stroke:'#eceef1','stroke-width':1}));
+    svg.appendChild(el('line',{x1:m.l-6,y1:y,x2:m.l,y2:y,stroke:'#5b626b','stroke-width':1}));
+    const t=el('text',{x:m.l-9,y:y+fs*0.35,'text-anchor':'end','font-size':fs,fill:'#4a5058'});
+    t.textContent=String(+v.toPrecision(6)); svg.appendChild(t);
+  });
+  svg.appendChild(el('rect',{x:m.l,y:m.t,width:pw,height:ph,fill:'none',stroke:'#5b626b','stroke-width':1.2}));
+  const xt=el('text',{x:m.l+pw/2,y:H-Math.max(5,fs*0.45),'text-anchor':'middle',
+    'font-size':fitTextSize(opt.xlabel,fs+1,pw*0.98),fill:'#16181d'});
+  xt.textContent=opt.xlabel; svg.appendChild(xt);
+  const ytx=Math.round(fs*1.15), ycy=m.t+ph/2;
+  const ylongest=ylines.reduce((a,b)=>a.length>b.length?a:b,'');
+  const yfs=fitTextSize(ylongest,fs+1,ph*0.98);
+  const yt=el('text',{x:ytx,y:ycy,'text-anchor':'middle','font-size':yfs,fill:'#16181d',
+    transform:`rotate(-90 ${ytx} ${ycy})`});
+  ylines.forEach((ln,i)=>{
+    const ts=el('tspan',{x:ytx,dy:(i===0?0:yfs*1.12).toFixed(2)});
+    ts.textContent=ln; yt.appendChild(ts);
+  });
+  svg.appendChild(yt);
+
+  series.forEach(s=>{
+    const col=s.color||'#16181d';
+    if(s.curve){
+      let d='';
+      const c0=(s.cmin!==undefined? s.cmin : opt.xmin), c1=(s.cmax!==undefined? s.cmax : opt.xmax);
+      for(let i=0;i<=240;i++){
+        const v=c0+(c1-c0)*i/240, yv=s.curve(v);
+        if(!isFinite(yv)) continue;
+        d += (d===''?'M':'L')+X(v).toFixed(1)+' '+Y(yv).toFixed(1);
+      }
+      svg.appendChild(el('path',{d:d,fill:'none',stroke:col,'stroke-width':1.5,
+        'stroke-dasharray': s.dashCurve?'6 3':''}));
+    }
+    if(s.connect && s.pts.length>1){
+      let d='';
+      s.pts.forEach(p=>{ d += (d===''?'M':'L')+X(p.x).toFixed(1)+' '+Y(p.y).toFixed(1); });
+      svg.appendChild(el('path',{d:d,fill:'none',stroke:col,'stroke-width':1.2,'stroke-dasharray':'3 3'}));
+    }
+    s.pts.forEach(p=>svg.appendChild(symbolNode(s.sym, X(p.x), Y(p.y), SS, col, s.filled?col:'#fff')));
+  });
+
+  if(opt.legend && opt.legend.length){
+    const longest=opt.legend.reduce((a,g)=>g.label.length>a.length?g.label:a,'');
+    const lfs=fitTextSize(longest, fs, pw*0.72);
+    const sw=Math.max(SS, lfs*0.8);
+    const lh=Math.max(lfs*1.45, SS*1.25), lx=m.l+12, ly=m.t+ph-lfs-(opt.legend.length-1)*lh;
+    opt.legend.forEach((g,i)=>{
+      const y=ly+i*lh, col=g.color||'#16181d';
+      if(g.line) svg.appendChild(el('line',{x1:lx,y1:y-lfs*0.33,x2:lx+sw*1.5,y2:y-lfs*0.33,
+        stroke:col,'stroke-width':1.5,'stroke-dasharray': g.line==='dotted'?'3 3':''}));
+      else svg.appendChild(symbolNode(g.sym, lx+sw*0.75, y-lfs*0.33, SS, col, g.filled?col:'#fff'));
+      const t=el('text',{x:lx+sw*1.95,y:y,'font-size':lfs,fill:'#16181d'});
+      t.textContent=g.label; svg.appendChild(t);
+    });
+  }
+}
+
+/* ── 휘도에 따른 정점 + 회귀 ────────────────────────────── */
+function drawPeakPlots(){
+  const card=document.getElementById('peakCard'), warn=document.getElementById('regWarn');
+  warn.style.display='none';
+  if(RESULTS.length<2 || multiData()){ card.style.display='none'; LRANGE=null; return; }
+  card.style.display='';
+  const LB=currentLabels();
+  const round=document.getElementById('regRound').value==='1';
+  const xrev=document.getElementById('lumDir').value==='desc';
+  const showMeas=document.getElementById('showMeas').value==='1';
+
+  const rows=RESULTS.slice().sort((a,b)=>b.L-a.L);
+  const xs=rows.map(r=>r.L);
+  const rd=v=>round? +v.toFixed(1) : v;
+  const yF=rows.map(r=>rd(r.peak.f)), yS=rows.map(r=>rd(r.peak.S));
+  const meas=rows.map(r=>clinicalPeak(r));
+
+  const msgs=[];
+  if(rows.length<4) msgs.push(`휘도 조건이 ${rows.length}개입니다. 회귀식의 매개변수가 3개이므로 자유도가 ${rows.length-3} 입니다. R²는 뜻이 없거나 약합니다.`);
+  if(msgs.length){ warn.style.display='block'; warn.textContent=msgs.join(' '); }
+
+  const xtop=Math.max(...xs), xmax=xtop*1.03, xmin=0;
+  const xticks=niceTicks(0,xtop,6);
+  const panels=[
+    {svg:'peakF', eq:'eqF', ylab:LB.y2, ymod:yF, ymeas:meas.map(m=>m.f), sym:'f<sub>p</sub>'},
+    {svg:'peakS', eq:'eqS', ylab:LB.y3, ymod:yS, ymeas:meas.map(m=>m.S), sym:'S<sub>p</sub>'}
+  ];
+  LRANGE={min:Math.min(...xs), max:Math.max(...xs)};
+  panels.forEach(P=>{
+    const fit = rows.length>=3 ? fitExpDecay(xs, P.ymod) : null;
+    if(P.svg==='peakF') FITF=fit; else FITS=fit;
+    const vals = showMeas ? P.ymod.concat(P.ymeas) : P.ymod.slice();
+    const cmin=Math.min(...xs), cmax=Math.max(...xs);   // 회귀곡선은 측정한 휘도 범위 안에서만 그린다
+    if(fit) for(let i=0;i<=10;i++) vals.push(fit.f(cmin+(cmax-cmin)*i/10));
+    let lo=Math.min(...vals), hi=Math.max(...vals);
+    const pad=(hi-lo)*0.18 || Math.max(hi*0.1,1); lo-=pad; hi+=pad;
+    const series=[];
+    if(fit) series.push({pts:[], sym:'circle', curve:fit.f, cmin:cmin, cmax:cmax});
+    if(showMeas) series.push({pts:xs.map((x,i)=>({x:x,y:P.ymeas[i]})), sym:'star', connect:true});
+    series.push({pts:xs.map((x,i)=>({x:x,y:P.ymod[i]})), sym:'circle', filled:true});
+    const legend=[{sym:'circle',filled:true,label:LB.modeled}];
+    if(showMeas) legend.push({sym:'star',label:LB.measured});
+    if(fit) legend.push({line:'solid',label:LB.fit});
+    drawLinPlot(document.getElementById(P.svg), series,
+      {xmin:xmin,xmax:xmax,xticks:xticks,ymin:lo,ymax:hi,xrev:xrev,
+       xlabel:LB.x2,ylabel:P.ylab,legend:legend,fs:curFontSize(),sym:curSymSize()});
+    const box=document.getElementById(P.eq);
+    if(fit){
+      box.innerHTML = `${P.sym} = ${fit.a<0?'−':''}${Math.abs(fit.a).toFixed(3)}·e<sup>−L/${fit.b.toFixed(2)}</sup> `
+        + `${fit.c<0?'−':'+'} ${Math.abs(fit.c).toFixed(3)}`
+        + `<span style="color:#767d87">&nbsp;&nbsp;(R² = ${fit.r2.toFixed(3)})</span>`;
+    } else box.textContent='회귀에 필요한 점이 모자랍니다.';
+  });
+
+  let h='<thead><tr><th>휘도 L (cd/m²)</th><th>임상 f_p (cpd)</th><th>임상 S_p</th>'
+      + '<th>모델 f_p (cpd)</th><th>모델 S_p</th></tr></thead><tbody>';
+  rows.forEach((r,i)=>{
+    h+=`<tr><td>${r.L}</td><td>${meas[i].f}</td><td>${meas[i].S}</td>`
+     + `<td>${+yF[i].toFixed(3)}</td><td>${+yS[i].toFixed(2)}</td></tr>`;
+  });
+  document.getElementById('peakTable').innerHTML=h+'</tbody>';
+}
+
+/* 저장 */
+function downloadSVG(svg, name){
+  const clone=svg.cloneNode(true);
+  clone.setAttribute('xmlns',SVGNS);
+  clone.insertBefore(el('rect',{x:0,y:0,width:svg.viewBox.baseVal.width,
+    height:svg.viewBox.baseVal.height,fill:'#ffffff'}), clone.firstChild);
+  const blob=new Blob([new XMLSerializer().serializeToString(clone)],{type:'image/svg+xml'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name+'.svg'; a.click();
+}
+function downloadPNG(svg, name, scale){
+  const w=svg.viewBox.baseVal.width, h=svg.viewBox.baseVal.height;
+  const clone=svg.cloneNode(true); clone.setAttribute('xmlns',SVGNS);
+  clone.insertBefore(el('rect',{x:0,y:0,width:w,height:h,fill:'#ffffff'}), clone.firstChild);
+  const str=new XMLSerializer().serializeToString(clone);
+  const img=new Image();
+  img.onload=()=>{
+    const cv=document.createElement('canvas'); cv.width=w*scale; cv.height=h*scale;
+    const cx=cv.getContext('2d'); cx.fillStyle='#fff'; cx.fillRect(0,0,cv.width,cv.height);
+    cx.drawImage(img,0,0,cv.width,cv.height);
+    cv.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name+'.png';a.click();});
+  };
+  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(str);
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button[data-dl]'); if(!b) return;
+  const svg=document.getElementById(b.dataset.dl);
+  if(b.dataset.fmt==='svg') downloadSVG(svg,b.dataset.dl);
+  else downloadPNG(svg,b.dataset.dl,4.2);
+});
+
+/* ══════════════════════════════════════════════════════════════
+   5) 실행
+   ══════════════════════════════════════════════════════════════ */
+let RESULTS=[], CONST=null, SCOPE='per', POOLED=NaN;
+let PERRES=[], GLOBRES=[], PERPOOL=NaN, GLOBPOOL=NaN;
+let FITF=null, FITS=null, LRANGE=null;
+
+function runFit(){
+  const C=readConstants(), F=getFreqs();
+  const warn=document.getElementById('warnbox'); warn.style.display='none'; warn.textContent='';
+  const msgs=[];
+  if(!isFinite(C.X0)||C.X0<=0) msgs.push('X₀가 올바르지 않습니다.');
+  if(C.shape==='rect'&&(!isFinite(C.Y0)||C.Y0<=0)) msgs.push('직사각 시표의 Y₀가 올바르지 않습니다.');
+  const init={s0:+document.getElementById('i_s0').value,
+              eta:+document.getElementById('i_eta').value,
+              k:+document.getElementById('i_k').value};
+  const logResid=document.getElementById('residMode').value==='log';
+  const scope=document.getElementById('fitScope').value;
+
+  // 유효한 조건 모으기 (같은 휘도의 행은 묶음)
+  const conds=buildConds(1);
+
+  RESULTS=[]; PERRES=[]; GLOBRES=[]; PERPOOL=NaN; GLOBPOOL=NaN;
+  if(false){
+    const usable=[];
+    conds.forEach(c=>{
+      if(c.u.length<3){ msgs.push(`휘도 ${c.L} cd/m²: 유효한 값이 ${c.u.length}개뿐이라 3개 매개변수를 맞춤할 수 없습니다.`); return; }
+      if(c.u.length===3) msgs.push(`휘도 ${c.L} cd/m²: 측정점 3개, 매개변수 3개이므로 자유도가 0입니다. R²와 표준오차는 뜻이 없습니다.`);
+      usable.push(c);
+    });
+    const NT=usable.reduce((a,c)=>a+c.u.length,0);
+    if(usable.length<2) msgs.push('비교하려면 휘도 조건이 2개 이상이어야 합니다.');
+    else if(NT<4)       msgs.push(`전체 측정점이 ${NT}개입니다. 전역 맞춤에는 4개 이상이 필요합니다.`);
+    else{
+      usable.forEach(c=>PERRES.push(fitCondition(c.u, c.y, c.L, C, init, logResid)));
+      GLOBRES=fitGlobal(usable, C, init, logResid);
+      PERPOOL=pooledR2(PERRES); GLOBPOOL=pooledR2(GLOBRES);
+      RESULTS=PERRES;
+    }
+  } else {
+    const M=METHODS[scope]||METHODS.p_sek, nPer=M.per.length;
+    const usable=[];
+    conds.forEach(c=>{
+      if(nPer>0 && c.u.length<nPer){ msgs.push(`${esc(condTag(c))}: 유효한 값이 ${c.u.length}개뿐이라 휘도별 매개변수 ${nPer}개를 맞춤할 수 없습니다.`); return; }
+      usable.push(c);
+    });
+    const N=usable.reduce((s,c)=>s+c.u.length,0), nq=M.shared.length+nPer*usable.length;
+    if(!usable.length) msgs.push('맞춤할 수 있는 휘도 조건이 없습니다.');
+    else if(N<=nq) msgs.push(`전체 측정점 ${N}개로 매개변수 ${nq}개를 맞춤할 수 없습니다(자유도 ${N-nq}).`);
+    else {
+      RESULTS=fitMethod(scope, usable, C, init, logResid);
+      attachGroupInfo(RESULTS, usable);
+      if(N-nq<=2) msgs.push(`잔차 자유도가 ${N-nq}입니다. R²와 표준오차의 신뢰도가 낮습니다.`);
+    }
+  }
+  CONST=C; SCOPE=scope; POOLED=pooledR2(RESULTS);
+
+  if(msgs.length){ warn.style.display='block'; warn.innerHTML=msgs.join('<br>'); }
+  const cmpMode = (scope==='both' && PERRES.length && GLOBRES.length);
+  document.getElementById('normView').style.display = cmpMode? 'none':'';
+  document.getElementById('cmpView').style.display  = cmpMode? '':'none';
+
+  document.getElementById('status').textContent = RESULTS.length
+    ? `${RESULTS.length}개 조건 — ${METHODS[scope].label} (매개변수 ${RESULTS.nParams}개).`
+    : '맞춤할 수 있는 조건이 없습니다.';
+  if(cmpMode) renderCompare();
+  else { renderResults(); drawAll(); }
+}
+
+function renderResults(){
+  const card=document.getElementById('resultCard');
+  if(!RESULTS.length){ card.style.display='none'; return; }
+  card.style.display='';
+  const C=CONST;
+  const nPts=RESULTS.reduce((s,r)=>s+r.n,0);
+  document.getElementById('usedConst').innerHTML =
+    `맞춤 방식 — <b>${(METHODS[SCOPE]||METHODS.p_sek).label}</b>`+(()=>{const f=readFixed();const t=[];if(isFinite(f.eta))t.push('η = '+(f.eta*100).toFixed(3)+' % 고정');if(isFinite(f.s0))t.push('σ₀ = '+f.s0.toFixed(3)+' arcmin 고정');return t.length?' ('+t.join(', ')+')':'';})()
+    + ` · 매개변수 ${RESULTS.nParams}개로 측정점 ${nPts}개 (자유도 ${nPts-RESULTS.nParams})`
+    + ` · 전체 통합 R² = <b>${isFinite(POOLED)?POOLED.toFixed(4):'—'}</b>`
+    + ` · 수정 R² = <b>${fmt(adjR2(POOLED,nPts,RESULTS.nParams),4)}</b> · AICc = <b>${fmt(aicc(RESULTS,RESULTS.nParams),1)}</b><br>`
+    + `이 결과에 쓰인 조건 — <b>${C.binoc?'양안시(식 그대로)':'단안시(÷√2)'}</b>`
+    + ` · ${C.shape==='rect'?`X₀ = ${C.X0} deg, Y₀ = ${C.Y0} deg (직사각 → X₀·Y₀ = ${C.Xsq.toFixed(4)})`:`X₀ = ${C.X0} deg (${C.shape==='circle'?'원형 → (π/4)X₀² = '+C.Xsq.toFixed(4):'정사각 → X₀² = '+C.Xsq.toFixed(4)})`}`
+    + ` · p = ${C.p.toExponential(4)} · T = ${C.T} s · X<sub>max</sub> = ${C.Xmax}°`
+    + ` · N<sub>max</sub> = ${C.Nmax} · Φ₀ = ${C.Phi0.toExponential(1)} · C<sub>ab</sub> = ${C.Cab} · u₀ = ${C.u0} cpd`
+    + (C.binoc ? '' : ' <span style="color:#8a4b2f">— 단안시를 고르면 k가 양안시의 1/√2로 나옵니다.</span>');
+  const hasName=RESULTS.some(r=>r.name);
+  let h='<thead><tr>'+(hasName?'<th>자료</th>':'')+'<th>휘도 L (cd/m²)</th><th>σ₀ (arcmin)</th><th>η (%)</th><th>k</th>'
+      + '<th>R²</th><th>RMSE</th><th>f_p (cpd)</th><th>S_p</th><th>d (mm)</th><th>E (td)</th><th>행</th><th>n</th></tr></thead><tbody>';
+  RESULTS.forEach(r=>{
+    const fx=r.fixed||[false,false,false];
+    const pse=(v,d)=>isFinite(v)?` <span style="color:#767d87">± ${v.toFixed(d)}</span>`:'';
+    const se=i=>fx[i]?' <span style="color:#767d87">(고정)</span>':(isFinite(r.relSE[i])?` <span style="color:#767d87">(${(r.relSE[i]*100).toFixed(0)}%)</span>`:'');
+    h+=`<tr>${hasName?`<td>${esc(r.name||'')}</td>`:''}<td>${r.L}</td>`
+     + `<td>${r.s0.toFixed(3)}${se(0)}</td>`
+     + `<td>${r.eta>1?'<span style="color:var(--warn)">식별 불가(상한 없음)</span>':(r.eta<1e-7?'<span style="color:var(--warn)">식별 불가(0으로 수렴)</span>':(r.eta*100).toFixed(3)+se(1))}</td>`
+     + `<td>${r.k.toFixed(3)}${se(2)}</td>`
+     + `<td>${isFinite(r.R2)?r.R2.toFixed(4):'—'}</td>`
+     + `<td>${r.rmse.toFixed(2)}</td>`
+     + `<td>${r.peak.f<1?'<span style="color:var(--warn)">범위 밖(&lt;1.5)</span>':r.peak.f.toFixed(2)+pse(r.peak.se&&r.peak.se.f,2)}</td>`
+     + `<td>${r.peak.S.toFixed(1)+pse(r.peak.se&&r.peak.se.S,1)}</td>`
+     + `<td>${r.d.toFixed(2)}</td>`
+     + `<td>${r.E.toFixed(0)}</td>`
+     + `<td>${r.reps||1}</td>`
+     + `<td>${r.n}</td></tr>`;
+  });
+  document.getElementById('resTable').innerHTML=h+'</tbody>';
+  // 반복 측정 휘도의 주파수별 평균 ± 표준편차
+  let mt=document.getElementById('meanTable');
+  if(!mt){ mt=document.createElement('div'); mt.id='meanTable'; document.getElementById('resTable').parentNode.after(mt); }
+  const multi=RESULTS.filter(r=>r.reps>1);
+  if(!multi.length){ mt.innerHTML=''; }
+  else{
+    const F=getFreqs();
+    let g='<h3 style="font-size:13.5px;margin:18px 0 6px">같은 휘도 묶음의 주파수별 평균 ± 표준편차 (n)</h3>'
+         +'<div class="tblwrap"><table><thead><tr>'+(hasName?'<th>자료</th>':'')+'<th>휘도 L (cd/m²)</th>'+F.map(f=>`<th>${f} cpd</th>`).join('')+'</tr></thead><tbody>';
+    multi.forEach(r=>{
+      g+=`<tr>${hasName?`<td>${esc(r.name||'')}</td>`:''}<td>${r.L}</td>`+F.map(f=>{ const m=r.means.find(x=>x.f===f);
+        return `<td>${m? m.mean.toFixed(1)+(isFinite(m.sd)?' ± '+m.sd.toFixed(1):'')+` <span style="color:var(--ink3)">(${m.n})</span>` : '—'}</td>`; }).join('')+'</tr>';
+    });
+    mt.innerHTML=g+'</tbody></table></div><p class="note">맞춤은 평균이 아니라 모든 측정점으로 하였고, 표의 R²·RMSE·표준오차도 모든 측정점 기준입니다.</p>';
+  }
+}
+function resultsTSV(){
+  const hasName=RESULTS.some(r=>r.name);
+  const head=[...(hasName?['data']:[]),'L(cd/m2)','sigma0(arcmin)','eta','k','R2','RMSE','f_p(cpd)','f_p_SE','S_p','S_p_SE','d(mm)','E(td)','n'];
+  const lines=[head.join('\t')];
+  RESULTS.forEach(r=>lines.push([...(hasName?[r.name||'']:[]),r.L,r.s0.toFixed(4),r.eta.toFixed(6),r.k.toFixed(4),
+    r.R2.toFixed(4),r.rmse.toFixed(3),r.peak.f.toFixed(3),(r.peak.se&&isFinite(r.peak.se.f))?r.peak.se.f.toFixed(3):'',
+    r.peak.S.toFixed(2),(r.peak.se&&isFinite(r.peak.se.S))?r.peak.se.S.toFixed(2):'',
+    r.d.toFixed(3),r.E.toFixed(1),r.n].join('\t')));
+  return lines.join('\n');
+}
+document.getElementById('copyRes').onclick=()=>{
+  navigator.clipboard.writeText(resultsTSV()).then(
+    ()=>document.getElementById('status').textContent='결과를 복사하였습니다.',
+    ()=>document.getElementById('status').textContent='복사할 수 없습니다. CSV로 내려받으십시오.');
+};
+document.getElementById('csvRes').onclick=()=>{
+  const blob=new Blob(['﻿'+resultsTSV().replace(/\t/g,',')],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='barten_fit.csv'; a.click();
+};
+
+
+/* 눈부심 조건 표시: 예시 자료 가운데 눈부심과 함께 측정한 휘도 */
+function glareTagFor(key,L){
+  if(!key) return '';
+  const el=document.getElementById('axLang'), en=(el&&el.value==='en');
+  const m=/^hg26\w+_g([12])$/.exec(key); if(m) return en?` + glare ${m[1]}`:` + 눈부심 ${m[1]}`;
+  const g = /^liut\d+g$/.test(key) ? true : (/^(lee09|kim09)/.test(key) && Math.abs(L-3)<1e-9);
+  if(!g) return '';
+  return en?' + glare':' + 눈부심';
+}
+function drawAll(){
+  const card=document.getElementById('plotCard');
+  if(!RESULTS.length){ card.style.display='none';
+    document.getElementById('peakCard').style.display='none';
+    document.getElementById('lumCard').style.display='none'; return; }
+  card.style.display='';
+  const bw=document.getElementById('styleMode').value==='bw';
+  const pl=document.getElementById('peakLabel').value==='1';
+  const LB=currentLabels();
+  const opt={xmin:+document.getElementById('xmin').value, xmax:+document.getElementById('xmax').value,
+             ymin:+document.getElementById('ymin').value, ymax:+document.getElementById('ymax').value,
+             bw:bw, peakLabel:false, legend:true, xlabel:LB.x1, ylabel:LB.y1,
+             fs:curFontSize(), sym:curSymSize(),
+             legendPos:document.getElementById('legPos').value,
+             band:currentBand()};
+  // 측정값이 입력한 y 최소값보다 작으면, 그 값보다 한 자릿수 아래의 10의 거듭제곱으로 y축을 낮춘다(입력값은 그대로 둔다)
+  const yAll=RESULTS.flatMap(r=>r.y).filter(v=>isFinite(v)&&v>0);
+  const yMinMeas=yAll.length? Math.min(...yAll) : NaN;
+  let yNote='';
+  if(isFinite(yMinMeas) && yMinMeas<opt.ymin){
+    const lowered=Math.pow(10,Math.floor(Math.log10(yMinMeas)));
+    yNote=` (y 최소값 ${opt.ymin}보다 작은 측정값(최솟값 ${+yMinMeas.toPrecision(3)})이 있어 y축을 ${lowered}부터 그림)`;
+    opt.ymin=lowered;
+  }
+  const showReps=document.getElementById('showReps').value==='1';
+  const showCurve=CURVE_ON;
+  const mk=(r,idx)=>{
+    const cc={d:r.d,E:r.E};
+    const multi=r.reps>1 && r.means;
+    const gt=glareTagFor(document.getElementById('preset').value,r.L), nm=condName(r);
+    return {label:nm||`${r.L} cd/m²${gt}`, tip:nm||`${r.L} cd/m²${gt}`, symIdx:idx,
+            pts: multi? r.means.map(m=>({x:m.f,y:m.mean})) : r.u.map((u,i)=>({x:u,y:r.y[i]})),
+            ptsSmall: (multi&&showReps)? r.u.map((u,i)=>({x:u,y:r.y[i]})) : null,
+            curve: showCurve? (u=>csf(u,r.s0,r.eta,r.k,CONST,cc)) : null,
+            peak: (showCurve&&PEAK_ON)? r.peak : null};
+  };
+  const single=RESULTS.length===1;
+  document.getElementById('plotLayout').classList.toggle('single',single);
+  drawPlot(document.getElementById('plotAll'), RESULTS.map((r,i)=>mk(r,i)), Object.assign({},opt,{peakLabel:single&&pl}));
+  document.getElementById('capAll').textContent = showCurve
+    ? '(a) 모든 조건 — 기호: 임상결과(반복 측정은 평균), 선: 맞춤한 대비감도함수'+(PEAK_ON?', ●: 정점':'')+yNote
+    : '(a) 모든 조건 — 임상결과만 표시(맞춤 곡선 꺼짐)'+yNote;
+
+  const box=document.getElementById('plotsEach'); box.innerHTML='';
+  const letters='bcdefghijklmnopqrstuvwxyz';
+  RESULTS.forEach((r,i)=>{
+    const d=document.createElement('div'); d.className='plotbox';
+    const id='plotEach'+i;
+    const capT=`(${letters[i]||i}) ${r.name? esc(r.name)+' · ':''}${r.L} cd/m²${showCurve?(PEAK_ON?` · 정점 ${r.peak.f.toFixed(2)} cpd, ${r.peak.S.toFixed(1)}`:''):' · 임상결과만'}`;
+    d.innerHTML=`<div class="cap" title="${capT}"><span>${capT}</span>`
+      + `<span class="dl"><button class="mini" data-dl="${id}" data-fmt="svg">SVG</button><button class="mini" data-dl="${id}" data-fmt="png">PNG</button></span></div>`
+      + `<div class="svgbox"><svg id="${id}" viewBox="0 0 400 300"></svg></div>`;
+    box.appendChild(d);
+    drawPlot(document.getElementById(id), [mk(r,i)],
+      Object.assign({}, opt, {small:true, legend:false, peakLabel:pl}));
+  });
+  const nE=RESULTS.length, cE=nE<=2?1:nE<=6?2:3;
+  box.style.gridTemplateColumns=`repeat(${cE},minmax(0,1fr))`;
+  box.style.gridTemplateRows=`repeat(${Math.ceil(nE/cE)},minmax(0,1fr))`;
+  fitPlotArea();
+  drawPeakPlots();
+  setupLumCard();
+}
+/* 6번 그래프가 화면 한 장에 들어가도록 높이를 맞춘다 */
+function fitPlotArea(){
+  const L=document.getElementById('plotLayout'); if(!L||!L.offsetParent) return;
+  const top=L.getBoundingClientRect().top+window.scrollY;
+  L.style.height=Math.max(420, window.innerHeight-top-28)+'px';
+}
+/* 7·8번: 그래프 아래 표·설명까지 한 화면에 들어가도록 그래프 높이를 정한다 */
+function fitBox(boxId, belowIds, minH){
+  const B=document.getElementById(boxId); if(!B||!B.offsetParent) return;
+  const top=B.getBoundingClientRect().top+window.scrollY;
+  let below=0; belowIds.forEach(id=>{ const e=document.getElementById(id); if(e&&e.offsetParent){ const cs=getComputedStyle(e);
+    below+=e.offsetHeight+parseFloat(cs.marginTop)+parseFloat(cs.marginBottom); } });
+  B.style.height=Math.max(minH, window.innerHeight-top-below-44)+'px';
+}
+function fitAllAreas(){ fitPlotArea(); fitBox('peakBox',['peakTblWrap','regWarn'],300); fitBox('lumBox', innerWidth<=1100?['lumTblWrap','lumNote','lumWarn']:[], 320); }
+window.addEventListener('resize',fitAllAreas);
+(function(){                                        // 정점에 커서를 대면 수치를 띄운다
+  const tip=document.createElement('div'); tip.id='tip'; document.body.appendChild(tip);
+  const area=document;
+  area.addEventListener('mousemove',e=>{
+    const svg=e.target.closest('#plotLayout svg, .fitbox svg, #zoomSvg > svg'); if(!svg){ tip.style.display='none'; return; }
+    const near=[];
+    svg.querySelectorAll('.pkhit').forEach(h=>{
+      const r=h.getBoundingClientRect(), cx=r.left+r.width/2, cy=r.top+r.height/2;
+      const d=Math.hypot(cx-e.clientX, cy-e.clientY);
+      if(d<=Math.max(r.width/2,12)) near.push({h,d,cx,cy});
+    });
+    if(!near.length){ tip.style.display='none'; return; }
+    near.sort((a,b)=>a.d-b.d);
+    const n0=near[0], grp=near.filter(q=>Math.hypot(q.cx-n0.cx,q.cy-n0.cy)<=12);
+    tip.innerHTML=grp.map(q=>{ const [lbl,f,S,col]=q.h.dataset.tip.split('|');
+      return `<div class="h"><i style="background:${col}"></i>${lbl}</div>`
+        +`정점공간주파수 f<sub>p</sub> = <b>${f}</b> cpd<br>정점대비감도 S<sub>p</sub> = <b>${S}</b>`; }).join('<div style="height:11px"></div>');
+    tip.style.display='block';
+    const w=tip.offsetWidth, hh=tip.offsetHeight;
+    let x=e.clientX+14, y=e.clientY-hh-10;
+    if(x+w>innerWidth-6) x=e.clientX-w-14;
+    if(y<6) y=e.clientY+20;
+    x=Math.max(6,Math.min(x,innerWidth-w-6)); y=Math.max(6,Math.min(y,innerHeight-hh-6));
+    tip.style.left=x+'px'; tip.style.top=y+'px';
+  });
+})();
+/* ── 그래프를 더블클릭하면 크게 보기 (Esc·바깥 클릭·× ·다시 더블클릭으로 닫기) ── */
+(function(){
+  const back=document.createElement('div'); back.id='zoomBack';
+  back.innerHTML='<div id="zoomBox"><div class="zh"><span><b id="zoomTitle"></b> <span style="color:var(--ink3)">— 더블클릭·Esc·바깥 클릭으로 닫기</span></span>'
+    +'<button id="zoomClose" type="button">×</button></div><div class="zs" id="zoomSvg"></div></div>';
+  document.body.appendChild(back);
+  const zs=back.querySelector('#zoomSvg'), zt=back.querySelector('#zoomTitle');
+  const close=()=>{ back.classList.remove('open'); zs.innerHTML=''; const t=document.getElementById('tip'); if(t) t.style.display='none'; };
+  document.addEventListener('dblclick',e=>{
+    if(back.classList.contains('open')){ if(e.target.closest('#zoomBox')) { close(); } return; }
+    const svg=e.target.closest('#plotLayout svg, .fitbox svg'); if(!svg) return;
+    e.preventDefault(); const sel=window.getSelection&&window.getSelection(); if(sel) sel.removeAllRanges();
+    const c=svg.cloneNode(true);
+    ['id','x','y','width','height'].forEach(a=>c.removeAttribute(a));
+    c.setAttribute('preserveAspectRatio','xMidYMid meet');
+    zs.innerHTML=''; zs.appendChild(c);
+    zt.textContent=(svg.closest('.plotbox')?.querySelector('.cap span')?.textContent||'');
+    back.classList.add('open');
+  });
+  back.addEventListener('click',e=>{ if(e.target===back||e.target.id==='zoomClose') close(); });
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&back.classList.contains('open')) close(); });
+})();
+
+document.addEventListener('click',e=>{ if(e.target.closest('.nav-item')) requestAnimationFrame(fitAllAreas); });
+document.getElementById('g6MoreBtn').onclick=e=>{ e.stopPropagation(); document.getElementById('g6More').classList.toggle('open'); };
+document.addEventListener('click',e=>{ if(!e.target.closest('#g6More')&&e.target.id!=='g6MoreBtn') document.getElementById('g6More').classList.remove('open'); });
+/* ══════════════════════════════════════════════════════════════
+   6) 임의 휘도의 대비감도함수
+   ══════════════════════════════════════════════════════════════ */
+/* 휘도 L에서 세 매개변수 */
+function paramsAt(L){
+  const rows=RESULTS.slice().sort((a,b)=>a.L-b.L);
+  if(rows.length===1) return {s0:rows[0].s0, eta:rows[0].eta, k:rows[0].k};
+  /* 로그휘도에 대한 선형 내삽(linear interpolation) — 맞춤한 휘도에서는 그 값 그대로 */
+  const t=Math.log(Math.max(L,1e-6));
+  const xs=rows.map(r=>Math.log(r.L));
+  if(t<=xs[0])   return {s0:rows[0].s0, eta:rows[0].eta, k:rows[0].k};
+  if(t>=xs[xs.length-1]){ const r=rows[rows.length-1]; return {s0:r.s0, eta:r.eta, k:r.k}; }
+  let i=0; while(i<xs.length-2 && t>xs[i+1]) i++;
+  const w=(t-xs[i])/(xs[i+1]-xs[i]);
+  const lg=(a,b)=>Math.exp(Math.log(a)+w*(Math.log(b)-Math.log(a)));
+  return {s0:lg(rows[i].s0,rows[i+1].s0), eta:lg(rows[i].eta,rows[i+1].eta),
+          k:lg(rows[i].k,rows[i+1].k)};
+}
+
+function syncLumInputs(L){
+  const sl=document.getElementById('lumSlider'), nv=document.getElementById('lumValue');
+  sl.value=L; nv.value=+(+L).toFixed(2);
+}
+function setupLumCard(){
+  const card=document.getElementById('lumCard');
+  if(RESULTS.length<2 || !LRANGE || multiData()){ card.style.display='none'; return; }
+  card.style.display='';
+  const sl=document.getElementById('lumSlider'), nv=document.getElementById('lumValue');
+  const lo=LRANGE.min, hi=LRANGE.max;
+  const step=Math.max((hi-lo)/500, 0.01);
+  sl.min=lo; sl.max=hi; sl.step=step;
+  nv.min=lo; nv.max=hi; nv.step=step;
+  let cur=parseFloat(nv.value);
+  if(!isFinite(cur) || cur<lo || cur>hi) cur=(lo+hi)/2;
+  syncLumInputs(cur);
+  drawLumPlot();
+}
+function drawLumPlot(){
+  if(!RESULTS.length || !CONST || !LRANGE) return;
+  const L=parseFloat(document.getElementById('lumValue').value);
+  if(!isFinite(L)) return;
+  const C=CONST, LB=currentLabels();
+  const P=paramsAt(L);
+  const cc=condConstants(L,C);
+  const pk=findPeak(P.s0,P.eta,P.k,C,cc);
+
+  const opt={xmin:+document.getElementById('xmin').value, xmax:+document.getElementById('xmax').value,
+    ymin:+document.getElementById('ymin').value, ymax:+document.getElementById('ymax').value,
+    bw:document.getElementById('styleMode').value==='bw',
+    peakLabel:document.getElementById('lumPeakLabel').value==='1',
+    legend:false, xlabel:LB.x1, ylabel:LB.y1,
+    fs:curFontSize(), sym:curSymSize(), band:currentBand()};
+
+  const series=[];
+  if(document.getElementById('lumGhost').value==='1'){
+    RESULTS.forEach(r=>{
+      const c2={d:r.d,E:r.E};
+      series.push({ghost:true, curve:u=>csf(u,r.s0,r.eta,r.k,C,c2), pts:[], label:''});
+    });
+  }
+  series.push({label:`${L.toFixed(2)} cd/m²`, symIdx:0, pts:[],
+               curve:u=>csf(u,P.s0,P.eta,P.k,C,cc), peak:pk});
+  drawPlot(document.getElementById('plotLum'), series, opt);
+
+  const exact=RESULTS.find(r=>Math.abs(r.L-L)<1e-9);
+  document.getElementById('lumCap').innerHTML =
+    `L = ${L.toFixed(2)} cd/m² — 정점 ${pk.f.toFixed(2)} cpd, ${pk.S.toFixed(1)}`
+    + (exact? ' <span style="color:#2f5d8a">(맞춤한 휘도)</span>' : '');
+
+  const rf = FITF ? FITF.f(L) : NaN, rs = FITS ? FITS.f(L) : NaN;
+  // 세로 표: 항목마다 한 줄 (그래프 옆 좁은 칸에 들어가도록)
+  const hasR=!!(FITF && FITS);
+  let h='<thead><tr><th style="text-align:left">항목</th><th>내삽(interpolation)</th>'
+      +(hasR?'<th>정점 회귀식 (13)·(14)</th><th>차이</th>':'')+'</tr></thead><tbody>';
+  const rowT=(name,v,r,d)=>`<tr><td style="text-align:left">${name}</td><td>${v}</td>`+(hasR?`<td>${r}</td><td>${d}</td>`:'')+'</tr>';
+  h+=rowT('σ₀ (arcmin)',P.s0.toFixed(4),'—','—');
+  h+=rowT('η (%)',P.eta>1?'식별 불가':(P.eta*100).toFixed(4),'—','—');
+  h+=rowT('k',P.k.toFixed(4),'—','—');
+  h+=rowT('d (mm)',cc.d.toFixed(2),'—','—');
+  h+=rowT('E (Td)',cc.E.toFixed(0),'—','—');
+  h+=rowT('f<sub>p</sub> (cpd)',pk.f.toFixed(3),hasR?rf.toFixed(3):'—',hasR?(pk.f-rf).toFixed(3):'—');
+  h+=rowT('S<sub>p</sub>',pk.S.toFixed(2),hasR?rs.toFixed(2):'—',hasR?(pk.S-rs).toFixed(2):'—');
+  document.getElementById('lumTbl').innerHTML=h+'</tbody>';
+
+  const w=document.getElementById('lumWarn'); const msg=[];
+  if(SCOPE==='p_none') msg.push('세 매개변수가 모두 공통이면 휘도와 무관하게 하나뿐이므로 내삽(interpolation)이 뜻을 갖지 않습니다.');
+  if(msg.length){ w.style.display='block'; w.textContent=msg.join(' '); } else w.style.display='none';
+}
+
+document.getElementById('lumSlider').addEventListener('input',e=>{
+  document.getElementById('lumValue').value=+(+e.target.value).toFixed(2); drawLumPlot(); });
+document.getElementById('lumValue').addEventListener('input',e=>{
+  const v=parseFloat(e.target.value);
+  if(isFinite(v)) document.getElementById('lumSlider').value=v;
+  drawLumPlot(); });
+['lumGhost','lumPeakLabel'].forEach(id=>
+  document.getElementById(id).addEventListener('change',drawLumPlot));
+document.getElementById('lumStep').addEventListener('click',()=>{
+  if(!RESULTS.length) return;
+  const L=parseFloat(document.getElementById('lumValue').value);
+  let best=RESULTS[0];
+  RESULTS.forEach(r=>{ if(Math.abs(r.L-L)<Math.abs(best.L-L)) best=r; });
+  syncLumInputs(best.L); drawLumPlot();
+});
+
+document.getElementById('runFit').onclick=runFit;
+
+document.getElementById('redraw').onclick=drawAll;
+let CURVE_ON=false, PEAK_ON=false;
+document.getElementById('peakToggle').onclick=function(){
+  PEAK_ON=!PEAK_ON;
+  this.className=PEAK_ON?'on':'off';
+  this.textContent=PEAK_ON?'켜짐':'꺼짐';
+  if(RESULTS.length) drawAll();
+};
+document.getElementById('curveToggle').onclick=function(){
+  CURVE_ON=!CURVE_ON;
+  this.className=CURVE_ON?'on':'off';
+  this.textContent=CURVE_ON?'켜짐':'꺼짐';
+  if(RESULTS.length) drawAll();
+};
+const reDraw=()=>{ if(inCmp()) renderCompare(); else drawAll(); };
+['styleMode','peakLabel','axLang','legPos','bandShow','showReps'].forEach(id=>document.getElementById(id).addEventListener('change',reDraw));
+['bandF','bandHi','bandLo'].forEach(id=>document.getElementById(id).addEventListener('input',reDraw));
+['fsize','symsize'].forEach(id=>document.getElementById(id).addEventListener('input',reDraw));
+['regRound','lumDir','showMeas'].forEach(id=>
+  document.getElementById(id).addEventListener('change',()=>{
+    if(inCmp()){ renderCompare(); return; }
+    drawPeakPlots(); drawLumPlot(); }));
+
+
+/* ══════════════════════════════════════════════════════════════
+   9) 휘도별 vs 전역 비교 (5 ~ 8번)
+   ══════════════════════════════════════════════════════════════ */
+let CMPROWS=[];
+function measPeak(r){
+  let bi=0; for(let i=1;i<r.y.length;i++) if(r.y[i]>r.y[bi]) bi=i;
+  return {f:r.u[bi], S:r.y[bi]};
+}
+function fmt(v,d){ return isFinite(v)? v.toFixed(d) : '—'; }
+function seTag(v){ return isFinite(v)? ` <span style="color:var(--ink3)">(${(v*100).toFixed(0)}%)</span>` : ''; }
+function sg(v){ return (v>=0?'+':'')+fmt(v,1); }
+function signTag(e){
+  const pos=e.filter(v=>v>0).length, neg=e.filter(v=>v<0).length;
+  if(e.length>=3 && (pos===0||neg===0))
+    return `<span style="color:var(--warn);font-weight:700">모두 ${neg===0?'양수':'음수'}</span>`;
+  return '<span style="color:var(--ink3)">혼재</span>';
+}
+
+function renderCompare(){
+  const gmap={}; GLOBRES.forEach(g=>gmap[g.L]=g);
+  const P=PERRES.filter(r=>gmap[r.L]).slice().sort((a,b)=>b.L-a.L);
+  if(!P.length){ CMPROWS=[]; return; }
+  const G=P.map(r=>gmap[r.L]), g0=G[0], C=CONST;
+
+  const nPts=P.reduce((a,r)=>a+r.n,0), nP=P.length*3;
+  document.getElementById('cmpHead').innerHTML =
+      `측정점 ${nPts}개 · 휘도 조건 ${P.length}개 · `
+    + `${C.shape==='rect'?`X₀ = ${C.X0} deg, Y₀ = ${C.Y0} deg (직사각 → X₀·Y₀ = ${C.Xsq.toFixed(4)})`:`X₀ = ${C.X0} deg (${C.shape==='circle'?'원형 → (π/4)X₀² = '+C.Xsq.toFixed(4):'정사각 → X₀² = '+C.Xsq.toFixed(4)})`}`
+    + ` · ${C.binoc?'양안시':'단안시(÷√2)'}<br>`
+    + `<b>휘도별 맞춤</b> — 매개변수 ${nP}개, 자유도 ${nPts-nP}, 전체 통합 R² = <b>${fmt(PERPOOL,4)}</b><br>`
+    + `<b>전역 맞춤</b> — 매개변수 3개, 자유도 ${nPts-3}, 전체 통합 R² = <b>${fmt(GLOBPOOL,4)}</b>`;
+
+  /* 5-1 매개변수 */
+  let h='<thead><tr><th>맞춤 단위</th><th>휘도 L (cd/m²)</th>'
+      + '<th>σ₀ (arcmin)</th><th>η (%)</th><th>k</th></tr></thead><tbody>';
+  P.forEach(r=>{
+    h+=`<tr><td>휘도별 맞춤</td><td>${r.L}</td>`
+     + `<td>${fmt(r.s0,3)}${seTag(r.relSE[0])}</td>`
+     + `<td>${fmt(r.eta*100,3)}${seTag(r.relSE[1])}</td>`
+     + `<td>${fmt(r.k,3)}${seTag(r.relSE[2])}</td></tr>`;
+  });
+  h+=`<tr style="background:var(--accent-bg)"><td><b>전역 맞춤</b></td><td>전체 공통</td>`
+   + `<td><b>${fmt(g0.s0,3)}</b>${seTag(g0.relSE[0])}</td>`
+   + `<td><b>${fmt(g0.eta*100,3)}</b>${seTag(g0.relSE[1])}</td>`
+   + `<td><b>${fmt(g0.k,3)}</b>${seTag(g0.relSE[2])}</td></tr>`;
+  document.getElementById('cmpParam').innerHTML=h+'</tbody>';
+
+  /* 5-2 맞춤도와 정점 */
+  h='<thead><tr><th rowspan="2">휘도 L<br>(cd/m²)</th><th rowspan="2">임상 정점 S</th>'
+   + '<th colspan="4" style="background:var(--line2)">휘도별 맞춤</th>'
+   + '<th colspan="4" style="background:var(--accent-bg)">전역 맞춤</th></tr>'
+   + '<tr><th>R²</th><th>RMSE</th><th>f<sub>p</sub></th><th>S<sub>p</sub> (Δ)</th>'
+   + '<th>R²</th><th>RMSE</th><th>f<sub>p</sub></th><th>S<sub>p</sub> (Δ)</th></tr></thead><tbody>';
+  CMPROWS=[];
+  P.forEach((r,i)=>{
+    const g=G[i], m=measPeak(r), dP=r.peak.S-m.S, dG=g.peak.S-m.S;
+    const worse=Math.abs(dG)>Math.abs(dP)+1e-9;
+    const drop=isFinite(r.R2)&&isFinite(g.R2)&&(r.R2-g.R2)>0.05;
+    h+=`<tr><td>${r.L}</td><td>${fmt(m.S,1)}</td>`
+     + `<td>${fmt(r.R2,4)}</td><td>${fmt(r.rmse,2)}</td><td>${fmt(r.peak.f,2)}</td>`
+     + `<td>${fmt(r.peak.S,1)} <span style="color:var(--ink3)">(${sg(dP)})</span></td>`
+     + `<td${drop?' style="color:var(--warn);font-weight:700"':''}>${fmt(g.R2,4)}</td>`
+     + `<td>${fmt(g.rmse,2)}</td><td>${fmt(g.peak.f,2)}</td>`
+     + `<td${worse?' style="color:var(--warn);font-weight:700"':''}>${fmt(g.peak.S,1)} (${sg(dG)})</td></tr>`;
+    CMPROWS.push([r.L,m.S,r.R2,r.rmse,r.peak.f,r.peak.S,dP,g.R2,g.rmse,g.peak.f,g.peak.S,dG]);
+  });
+  document.getElementById('cmpFit').innerHTML=h+'</tbody>';
+
+  /* 5-3 잔차 */
+  const U=P[0].u;
+  h='<thead><tr><th>맞춤 단위</th><th>휘도 L (cd/m²)</th>'
+    + U.map(u=>`<th>${u} cpd</th>`).join('') + '<th>부호</th></tr></thead><tbody>';
+  const row=(r,tag,hi)=>{
+    const e=r.pred.map((v,i)=>v-r.y[i]);
+    return `<tr${hi?' style="background:var(--accent-bg)"':''}><td>${tag}</td><td>${r.L}</td>`
+      + e.map(v=>`<td>${sg(v)}</td>`).join('') + `<td>${signTag(e)}</td></tr>`;
+  };
+  P.forEach((r,i)=>{ h+=row(r,'휘도별',false); h+=row(G[i],'전역',true); });
+  document.getElementById('cmpResid').innerHTML=h+'</tbody>';
+
+  drawComparePlots(P,G);
+  renderSummary(P,G,drawComparePeaks(P,G));
+}
+
+/* 6. 그래프 */
+function drawComparePlots(P,G){
+  const box=document.getElementById('cmpPlots'); box.innerHTML='';
+  const LB=currentLabels();
+  const opt={xmin:+document.getElementById('xmin').value, xmax:+document.getElementById('xmax').value,
+             ymin:+document.getElementById('ymin').value, ymax:+document.getElementById('ymax').value,
+             bw:document.getElementById('styleMode').value==='bw',
+             peakLabel:false, legend:true, xlabel:LB.x1, ylabel:LB.y1,
+             fs:curFontSize(), sym:curSymSize(),
+             legendPos:document.getElementById('legPos').value,
+             band:currentBand(), small:true};
+  const letters='abcdefghijklmnopqrstuvwxyz';
+  P.forEach((r,i)=>{
+    const g=G[i], id='cmpPlot'+i;
+    const d=document.createElement('div'); d.className='plotbox';
+    d.innerHTML=`<div class="cap">(${letters[i]||i}) ${r.L} cd/m² — 정점 휘도별 (${r.peak.f.toFixed(2)}, ${r.peak.S.toFixed(1)}) · 전역 (${g.peak.f.toFixed(2)}, ${g.peak.S.toFixed(1)})</div>`
+      + `<svg id="${id}" viewBox="0 0 400 300"></svg>`
+      + `<div class="row" style="padding:4px 6px">
+           <button class="mini" data-dl="${id}" data-fmt="svg">SVG</button>
+           <button class="mini" data-dl="${id}" data-fmt="png">PNG</button></div>`;
+    box.appendChild(d);
+    const ccP={d:r.d,E:r.E}, ccG={d:g.d,E:g.E};
+    drawPlot(document.getElementById(id), [
+      {label:'휘도별 맞춤', symIdx:4, pts:r.u.map((u,j)=>({x:u,y:r.y[j]})),
+       curve:u=>csf(u,r.s0,r.eta,r.k,CONST,ccP), peak:r.peak},
+      {label:'전역 맞춤', symIdx:4, pts:[], dash:true,
+       curve:u=>csf(u,g.s0,g.eta,g.k,CONST,ccG), peak:g.peak}
+    ], Object.assign({}, opt, {legendItems:[
+      {label:'임상결과', symIdx:4},
+      {label:`휘도별 맞춤 (R² = ${isFinite(r.R2)?r.R2.toFixed(4):'—'})`, symIdx:4, line:'solid'},
+      {label:`전역 맞춤 (R² = ${isFinite(g.R2)?g.R2.toFixed(4):'—'})`, symIdx:4, line:'dashed'}
+    ]}));
+  });
+}
+
+/* 7. 정점 */
+function drawComparePeaks(P,G){
+  const LB=currentLabels();
+  const round=document.getElementById('regRound').value==='1';
+  const xrev=document.getElementById('lumDir').value==='desc';
+  const xs=P.map(r=>r.L), rd=v=>round? +v.toFixed(1) : v;
+  const meas=P.map(r=>measPeak(r));
+  const SER=[
+    {nm:'임상 정점',   sym:'star',     filled:false, dash:false,
+     f:meas.map(m=>m.f),       S:meas.map(m=>m.S)},
+    {nm:'휘도별 맞춤', sym:'circle',   filled:true,  dash:false,
+     f:P.map(r=>rd(r.peak.f)), S:P.map(r=>rd(r.peak.S))},
+    {nm:'전역 맞춤',   sym:'triangle', filled:false, dash:true,
+     f:G.map(r=>rd(r.peak.f)), S:G.map(r=>rd(r.peak.S))}
+  ];
+  const xtop=Math.max(...xs), xmax=xtop*1.03, xticks=niceTicks(0,xtop,6);
+  const REG={};
+  [['f','cmpPkF',LB.y2],['S','cmpPkS',LB.y3]].forEach(([key,svgId,ylab])=>{
+    const vals=[];
+    SER.forEach(t=>{
+      const uq=Array.from(new Set(t[key].map(v=>+v.toFixed(6))));
+      t['nd_'+key]=uq.length;
+      const fit=(xs.length>=3 && uq.length>=3)? fitExpDecay(xs,t[key]) : null;
+      t['fit_'+key]=fit; REG[t.nm+'|'+key]=fit;
+      vals.push(...t[key]);
+      if(fit) for(let i=0;i<=10;i++) vals.push(fit.f(xmax*i/10));
+    });
+    let lo=Math.min(...vals), hi=Math.max(...vals);
+    const pad=(hi-lo)*0.16 || Math.max(hi*0.1,1); lo-=pad; hi+=pad;
+    const series=[], legend=[];
+    SER.forEach(t=>{
+      const fit=t['fit_'+key];
+      if(fit) series.push({pts:[], sym:t.sym, curve:fit.f, dashCurve:t.dash});
+      series.push({pts:xs.map((x,i)=>({x:x,y:t[key][i]})), sym:t.sym, filled:t.filled});
+      legend.push({sym:t.sym, filled:t.filled, label:t.nm});
+    });
+    drawLinPlot(document.getElementById(svgId), series,
+      {xmin:0,xmax:xmax,xticks:xticks,ymin:lo,ymax:hi,xrev:xrev,
+       xlabel:LB.x2,ylabel:ylab,legend:legend,fs:curFontSize(),sym:curSymSize()});
+  });
+  let h='<thead><tr><th>계열</th><th>회귀식</th><th>시상수 b</th><th>R²</th></tr></thead><tbody>';
+  [['f','정점공간주파수'],['S','정점대비감도']].forEach(([key,ttl])=>{
+    h+=`<tr style="background:var(--line2)"><td colspan="4"><b>${ttl}</b></td></tr>`;
+    SER.forEach(t=>{
+      const q=REG[t.nm+'|'+key];
+      if(!q){
+        h+=`<tr><td>${t.nm}</td><td colspan="3" style="color:var(--warn)">`
+         + (t['nd_'+key]<3 ? `서로 다른 값이 ${t['nd_'+key]}개뿐이라 매개변수 3개의 회귀식을 정할 수 없습니다.`
+                           : '회귀에 필요한 점이 모자랍니다.') + '</td></tr>'; return; }
+      const hi=(t.nm==='전역 맞춤');
+      h+=`<tr><td>${t.nm}</td>`
+       + `<td>${q.a<0?'−':''}${Math.abs(q.a).toFixed(3)}·e<sup>−L/${q.b.toFixed(2)}</sup> ${q.c<0?'−':'+'} ${Math.abs(q.c).toFixed(3)}</td>`
+       + `<td${hi?' style="color:var(--warn);font-weight:700"':''}>${q.b.toFixed(2)}</td>`
+       + `<td>${q.r2.toFixed(4)}</td></tr>`;
+    });
+  });
+  document.getElementById('cmpReg').innerHTML=h+'</tbody>';
+  return REG;
+}
+
+/* 8. 비교 정리 */
+function renderSummary(P,G,REG){
+  const meas=P.map(r=>measPeak(r));
+  const maxd=a=>a.reduce((m,v)=>Math.abs(v)>Math.abs(m)?v:m,0);
+  const dP=P.map((r,i)=>r.peak.S-meas[i].S), dG=G.map((g,i)=>g.peak.S-meas[i].S);
+  const worstP=P.reduce((m,r)=>(isFinite(r.R2)&&r.R2<m.R2)?r:m,P[0]);
+  const worstG=G.reduce((m,r)=>(isFinite(r.R2)&&r.R2<m.R2)?r:m,G[0]);
+  const same=r=>{const e=r.pred.map((v,i)=>v-r.y[i]);
+                 return e.length>=3 && (e.every(v=>v>0)||e.every(v=>v<0));};
+  const nP=P.filter(same).length, nG=G.filter(same).length;
+  const decM=meas[0].S-meas[meas.length-1].S;
+  const decP=P[0].peak.S-P[P.length-1].peak.S;
+  const decG=G[0].peak.S-G[G.length-1].peak.S;
+  const bM=REG['임상 정점|S'], bP=REG['휘도별 맞춤|S'], bG=REG['전역 맞춤|S'];
+  const W=v=>`<span style="color:var(--warn);font-weight:700">${v}</span>`;
+  let h='<thead><tr><th>견주는 것</th><th>휘도별 맞춤</th><th>전역 맞춤</th><th>임상결과</th></tr></thead><tbody>';
+  const r=(a,b,c,d)=>{ h+=`<tr><td style="text-align:left">${a}</td><td>${b}</td><td>${c}</td><td>${d}</td></tr>`; };
+  r('매개변수 개수', P.length*3, 3, '—');
+  r('전체 통합 R²', fmt(PERPOOL,4), fmt(GLOBPOOL,4), '—');
+  r('가장 낮은 R²', `${fmt(worstP.R2,4)} (${worstP.L} cd/m²)`,
+     W(`${fmt(worstG.R2,4)} (${worstG.L} cd/m²)`), '—');
+  r('잔차 부호가 모두 같은 휘도', `${nP} / ${P.length}`,
+     nG>nP? W(`${nG} / ${G.length}`) : `${nG} / ${G.length}`, '—');
+  r('정점대비감도의 최대 오차 |Δ|', fmt(Math.abs(maxd(dP)),1), W(fmt(Math.abs(maxd(dG)),1)), '—');
+  r(`정점대비감도 감소 폭 (${P[0].L} → ${P[P.length-1].L} cd/m²)`,
+     fmt(decP,1), W(fmt(decG,1)), fmt(decM,1));
+  if(bM&&bP&&bG) r('감소의 시상수 b', fmt(bP.b,2), W(fmt(bG.b,2)), fmt(bM.b,2));
+  document.getElementById('cmpSum').innerHTML=h+'</tbody>';
+}
+
+function compareTSV(){
+  const head=['L(cd/m2)','meas_Sp','per_R2','per_RMSE','per_fp','per_Sp','per_dSp',
+              'glob_R2','glob_RMSE','glob_fp','glob_Sp','glob_dSp'];
+  const lines=[head.join('\t')];
+  CMPROWS.forEach(v=>lines.push([v[0],v[1].toFixed(2),v[2].toFixed(4),v[3].toFixed(3),
+    v[4].toFixed(3),v[5].toFixed(2),v[6].toFixed(2),v[7].toFixed(4),v[8].toFixed(3),
+    v[9].toFixed(3),v[10].toFixed(2),v[11].toFixed(2)].join('\t')));
+  return lines.join('\n');
+}
+document.getElementById('cmpCopy').onclick=()=>{
+  navigator.clipboard.writeText(compareTSV()).then(
+    ()=>document.getElementById('status').textContent='비교표를 복사하였습니다.',
+    ()=>document.getElementById('status').textContent='복사할 수 없습니다. CSV로 내려받으십시오.');
+};
+document.getElementById('cmpCsv').onclick=()=>{
+  const blob=new Blob(['﻿'+compareTSV().replace(/\t/g,',')],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download='barten_compare.csv'; a.click();
+};
+function inCmp(){ return document.getElementById('cmpView').style.display!=='none'; }
+
+/* 9. 여덟 방식 비교 */
+let ALLROWS=[];
+function runAllMethods(){
+  const C=readConstants(), F=getFreqs();
+  const init={s0:+document.getElementById('i_s0').value, eta:+document.getElementById('i_eta').value, k:+document.getElementById('i_k').value};
+  const logResid=document.getElementById('residMode').value==='log';
+  const conds=buildConds(3);
+  const nPts=conds.reduce((a,c)=>a+c.u.length,0);
+  if(conds.length<2){ ALLROWS=[]; document.getElementById('allTable').innerHTML='';
+    document.getElementById('allStatus').textContent='휘도 조건이 1개이면 여덟 방식은 모두 같은 맞춤이 되므로 비교하지 않습니다. 이 표는 여러 휘도 사이에서 매개변수를 어떻게 나눌지 견주는 용도입니다.';
+    updateScopeMarks(); return; }
+  if(nPts<8){ document.getElementById('allStatus').textContent='측정점이 8개 이상이어야 합니다.'; return; }
+  ALLROWS=[];
+  Object.keys(METHODS).forEach(key=>{
+    const M=METHODS[key], res=fitMethod(key,conds,C,init,logResid), p=res.nParams;
+    const pool=pooledR2(res), adj=adjR2(pool,nPts,p), ai=aicc(res,p);
+    let worst=res[0]; res.forEach(r=>{ if(isFinite(r.R2)&&r.R2<worst.R2) worst=r; });
+    attachGroupInfo(res, conds);
+    let maxd=0, maxRel=0, maxdL=res[0].L;
+    res.forEach(r=>{ const m=clinicalPeak(r).S; const d=r.peak.S-m;
+      if(Math.abs(d)>Math.abs(maxd)){ maxd=d; maxRel=Math.abs(d)/m; maxdL=r.L; } });
+    // 잔차 부호가 모두 같은 휘도 (측정점 3개 이상)
+    const signL=res.filter(r=>{ const e=r.pred.map((v,i)=>v-r.y[i]); return e.length>=3&&(e.every(v=>v>0)||e.every(v=>v<0)); }).map(r=>r.L);
+    const sse=res.reduce((a,r)=>a+r.pred.reduce((b,v,i)=>b+Math.pow(v-r.y[i],2),0),0);
+    ALLROWS.push({key,M,p,dof:nPts-p,pool,adj,ai,rmse:Math.sqrt(sse/(nPts-p)),worstR2:worst.R2,worstL:worst.L,maxd,maxRel,maxdL,signL,
+      s0:res.map(r=>r.s0), eta:res.map(r=>r.eta), k:res.map(r=>r.k), Ls:res.map(r=>r.L)});
+  });
+  ALLINFO={nPts,nL:conds.length};
+  renderAllTable();
+}
+let ALLINFO=null;
+/* 판정 규칙: ① 잔차 부호 ② 최저 R² ③ 정점 오차 — 모두 현재 자료의 계산값에서 */
+function applyVerdicts(){
+  const useSign=document.getElementById('vr_sign').value==='1';
+  const dR2=+document.getElementById('vr_r2').value, dPk=+document.getElementById('vr_pk').value/100;
+  const base=ALLROWS.find(r=>r.key==='p_sek')||ALLROWS[0];
+  ALLROWS.forEach(r=>{
+    r.fail=[]; r.star=''; r.isBase=(r===base);
+    if(r.isBase){ r.pass=true; r.verdict='기준'; return; }
+    const newSign=r.signL.filter(L=>!base.signL.includes(L));
+    if(useSign&&newSign.length) r.fail.push(`기준에 없던 계통 편향 (${newSign.join(', ')} cd/m²)`);
+    if(base.worstR2-r.worstR2>dR2) r.fail.push(`최저 R² ${fmt(r.worstR2,3)} — 기준 ${fmt(base.worstR2,3)}보다 ${fmt(base.worstR2-r.worstR2,3)} 하락`);
+    if(r.maxRel-base.maxRel>dPk) r.fail.push(`정점 오차 ${(r.maxRel*100).toFixed(1)} % — 기준 ${(base.maxRel*100).toFixed(1)} %보다 ${((r.maxRel-base.maxRel)*100).toFixed(1)} %p 증가`);
+    r.pass=r.fail.length===0; r.verdict=r.pass?'적합':'부적합';
+  });
+  const ok=ALLROWS.filter(r=>r.pass);
+  if(ok.length){ const bestAdj=ok.reduce((m,r)=>r.adj>m.adj?r:m,ok[0]); bestAdj.star='★'; }
+}
+function renderAllTable(){
+  if(!ALLROWS.length) return;
+  applyVerdicts();
+  const nPts=ALLINFO.nPts;
+  const best={pool:Math.max(...ALLROWS.map(r=>r.pool)), adj:Math.max(...ALLROWS.map(r=>r.adj)), ai:Math.min(...ALLROWS.map(r=>r.ai)),
+              rmse:Math.min(...ALLROWS.map(r=>r.rmse)), worstR2:Math.max(...ALLROWS.map(r=>r.worstR2)), maxd:Math.min(...ALLROWS.map(r=>Math.abs(r.maxd)))};
+  const bc=(v,b,tol)=>Math.abs(v-b)<=tol?' class="best"':'';
+  let h='<thead><tr><th>휘도별 매개변수</th><th>공통 매개변수</th><th>매개변수 수</th><th>자유도</th>'
+       +'<th>전체 R²</th><th>수정 R²</th><th>RMSE</th><th>AICc</th><th>가장 낮은 R² (휘도)</th><th>정점 최대 오차 |Δ| (%)</th><th>잔차 부호<br>모두 같은 휘도</th><th>판정</th></tr></thead><tbody>';
+  ALLROWS.forEach(r=>{
+    const cls=r.isBase?'base':(r.pass?(r.star?'good':''):'bad');
+    h+=`<tr class="${cls}"><td class="lab">${r.M.per.length?r.M.per.map(n=>PNAME[n]).join(', '):'없음'}</td>`
+     + `<td>${r.M.shared.length?r.M.shared.map(n=>PNAME[n]).join('·'):'없음'}</td><td>${r.p}</td><td>${r.dof}</td>`
+     + `<td${bc(r.pool,best.pool,1e-9)}>${fmt(r.pool,4)}</td><td${bc(r.adj,best.adj,1e-9)}>${fmt(r.adj,4)}</td>`
+     + `<td${bc(r.rmse,best.rmse,1e-9)}>${fmt(r.rmse,2)}</td><td${bc(r.ai,best.ai,1e-9)}>${fmt(r.ai,1)}</td>`
+     + `<td${bc(r.worstR2,best.worstR2,1e-9)}>${fmt(r.worstR2,4)} (${r.worstL})</td>`
+     + `<td${bc(Math.abs(r.maxd),best.maxd,1e-9)}>${fmt(Math.abs(r.maxd),1)} (${(r.maxRel*100).toFixed(1)} %, ${r.maxdL})</td>`
+     + `<td>${r.signL.length? r.signL.join(', ') : '없음'}</td>`
+     + `<td class="${r.isBase?'':(r.pass?'ok':'no')}" title="${r.fail.join(' / ')}">${r.verdict}${r.star?' '+r.star:''}</td></tr>`;
+  });
+  document.getElementById('allTable').innerHTML=h+'</tbody>';
+  const base=ALLROWS.find(r=>r.isBase);
+  const baseNote = base ? ` 기준(모두 휘도별)의 적합도: 최저 R² ${fmt(base.worstR2,3)} (${base.worstL} cd/m²), 정점 오차 ${(base.maxRel*100).toFixed(1)} %`
+      + (base.worstR2<0.95||base.maxRel>0.05 ? ' — 기준 자체의 적합이 낮으므로 이 자료는 Barten 모델과 잘 맞지 않는 쪽입니다(방식의 문제가 아님).' : ' — 기준 적합 양호.') : '';
+  document.getElementById('allStatus').textContent=`측정점 ${nPts}개, 휘도 조건 ${ALLINFO.nL}개로 여덟 방식을 맞춤하였습니다.`+baseNote+' 부적합 칸에 마우스를 올리면 걸린 검사가 보입니다.';
+  updateScopeMarks();
+}
+['vr_sign','vr_r2','vr_pk'].forEach(id=>document.getElementById(id).addEventListener('input',()=>{ if(ALLROWS.length) renderAllTable(); }));
+/* 4번 선택 항목·표지에 계산된 판정 반영 */
+function updateScopeMarks(){
+  const sel=document.getElementById('fitScope');
+  [...sel.options].forEach(o=>{
+    const base=o.dataset.base||(o.dataset.base=o.textContent); o.textContent=base; o.className='';
+    const r=ALLROWS.find(x=>x.key===o.value); if(!r) return;
+    if(r.isBase){ o.textContent=base+' — 기준'; o.className=''; }
+    else if(r.pass){ o.textContent=base+' ◎ 적합'+(r.star?' '+r.star:''); o.className='optGood'; }
+    else { o.textContent=base+' × 부적합'; o.className='optBad'; }
+  });
+  updateScopeBadge();
+}
+function clearScopeMarks(){
+  if(!ALLROWS.length) return;
+  ALLROWS=[]; const sel=document.getElementById('fitScope');
+  [...sel.options].forEach(o=>{ if(o.dataset.base) o.textContent=o.dataset.base; o.className=''; });
+  document.getElementById('allStatus').textContent='자료 또는 고정상수가 바뀌었습니다. [여덟 방식 모두 맞춤하여 비교]를 다시 실행하면 판정이 갱신됩니다.';
+  document.getElementById('allTable').innerHTML='';
+  updateScopeBadge();
+}
+function updateScopeBadge(){
+  const sel=document.getElementById('fitScope'), bd=document.getElementById('scopeBadge');
+  sel.classList.remove('selGood','selBad'); bd.className='badge';
+  const r=ALLROWS.find(x=>x.key===sel.value);
+  if(!r){ bd.classList.add('mid'); bd.textContent=ALLROWS.length?'판정 없음':'판정 없음 — 휘도가 2개 이상이면 [여덟 방식 모두 맞춤하여 비교]로 현재 자료에서 계산됩니다'; return; }
+  if(r.isBase){ bd.classList.add('mid'); bd.textContent='기준 방식 (모두 휘도별) — 최저 R² '+fmt(r.worstR2,3)+', 정점 오차 '+(r.maxRel*100).toFixed(1)+' %'; return; }
+  if(r.pass){ sel.classList.add('selGood'); bd.classList.add('good');
+    bd.textContent='◎ 적합'+(r.star?' ★ 권장':'')+' — 기준 대비 손실 없음 (최저 R² '+fmt(r.worstR2,3)+', 정점 오차 '+(r.maxRel*100).toFixed(1)+' %)'; }
+  else { sel.classList.add('selBad'); bd.classList.add('bad'); bd.textContent='× 부적합 — '+r.fail.join(' / '); }
+}
+document.getElementById('fitScope').addEventListener('change',updateScopeBadge);
+// 자료·고정상수·초기값·잔차 기준이 바뀌면 판정 표시를 지움
+document.addEventListener('input',e=>{
+  const t=e.target; if(!t||!t.id&&!t.dataset) return;
+  if(t.closest&&(t.closest('#dataTable')||['c_h','c_v','c_D','c_X0','c_Y0','c_T','c_Xmax','c_Nmax','c_Phi0','c_Cab','c_u0','c_p','freqs','i_s0','i_eta','i_k'].includes(t.id))) clearScopeMarks();
+});
+['fx_eta','fx_s0','fx_etav','fx_s0v'].forEach(id=>{ const el=document.getElementById(id); if(el){ el.addEventListener('change',clearScopeMarks); el.addEventListener('input',clearScopeMarks); } });
+['c_shape','c_binoc','residMode'].forEach(id=>{ const el=document.getElementById(id); if(el) el.addEventListener('change',clearScopeMarks); });
+document.querySelectorAll('input[name=x0mode]').forEach(r=>r.addEventListener('change',clearScopeMarks));
+['addRow','fillDemo','clearData','resetConst'].forEach(id=>{ const el=document.getElementById(id); if(el) el.addEventListener('click',clearScopeMarks); });
+document.getElementById('dataTable').addEventListener('click',e=>{ if(e.target.dataset&&e.target.dataset.del!==undefined) clearScopeMarks(); });
+document.getElementById('runAll').onclick=runAllMethods;
+document.getElementById('allCsv').onclick=()=>{
+  if(!ALLROWS.length) return;
+  const head=['per','shared','nParams','dof','R2','adjR2','RMSE','AICc','worstR2','worstL','maxAbsDelta','maxRelDelta_pct','sameSignL','verdict','star'];
+  const lines=[head.join(',')];
+  ALLROWS.forEach(r=>lines.push([r.M.per.map(n=>PNAME[n]).join('+')||'none',r.M.shared.map(n=>PNAME[n]).join('+')||'none',r.p,r.dof,
+    r.pool.toFixed(4),r.adj.toFixed(4),r.rmse.toFixed(3),r.ai.toFixed(2),r.worstR2.toFixed(4),r.worstL,Math.abs(r.maxd).toFixed(2),(r.maxRel*100).toFixed(2),'"'+(r.signL.join(' ')||'none')+'"',r.verdict,r.star].join(',')));
+  const blob=new Blob(['\ufeff'+lines.join('\n')],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='barten_8methods.csv'; a.click();
+};
+
+/* 시작 */
+renderTable(); syncX0();
+setTimeout(()=>{ try{ runAllMethods(); }catch(e){ console.error(e); } updateScopeBadge(); }, 50);
+</script>
+</div>
+
+<script>
+/* ── 좌측 목차 ─ 클릭하면 해당 항목만 우측에 표시 ───────────────── */
+(function(){
+  const DESC={
+    '1':'Barten(1999) 대비감도함수 식과 기호',
+    '2':'T, X_max, N_max, Φ₀, u₀, C_ab, p, 시야 크기',
+    '3':'휘도별 공간주파수·대비감도 표 (기본값: Lee 등 2012)',
+    '4':'맞출 매개변수(8가지) 선택·맞춤 실행, 여덟 방식 비교표',
+    'n5':'σ₀, η, k, 상대표준오차, R², 정점 표',
+    'n6':'휘도별 대비감도함수 그래프와 표시 설정',
+    'n7':'정점공간주파수·정점대비감도의 휘도 회귀',
+    'n8':'매개변수 내삽으로 측정하지 않은 휘도의 곡선',
+    'c5':'두 방식의 매개변수·R²·정점 비교표',
+    'c6':'실선(휘도별)·파선(전역) 비교 그래프',
+    'c7':'임상·휘도별·전역 정점을 한 판에 비교',
+    'c8':'비교 요약표와 판단'
+  };
+  const wrap=document.querySelector('.wrap');
+  const h1=wrap.querySelector('h1'), sub=wrap.querySelector('.sub');
+  const normView=document.getElementById('normView'), cmpView=document.getElementById('cmpView');
+
+  // 카드마다 pane으로 감싸기
+  function wrapCards(container, prefix){
+    const cards=[...container.children].filter(e=>e.classList&&e.classList.contains('card'));
+    const panes=[];
+    cards.forEach(card=>{
+      const h2=card.querySelector(':scope > h2'); if(!h2) return;
+      const num=(h2.textContent.match(/^\s*(\d+)\./)||[])[1]; if(!num) return;
+      const key=prefix+num;
+      const sec=document.createElement('section'); sec.className='pane'; sec.dataset.key=key;
+      card.parentNode.insertBefore(sec,card); sec.appendChild(card);
+      const ph=document.createElement('div'); ph.className='ph';
+      ph.textContent='4. 맞춤에서 [맞춤 실행]을 누르면 표시됩니다.'; ph.style.display='none'; sec.appendChild(ph);
+      panes.push({key,num,title:h2.textContent.trim(),card,sec});
+    });
+    return panes;
+  }
+  const P0=wrapCards(wrap,'');          // 1~4
+  const PN=wrapCards(normView,'n');     // 5~8 (일반)
+  const PC=wrapCards(cmpView,'c');      // 5~8 (비교)
+  const ALL=[...P0,...PN,...PC];
+
+  // 우측 내용 영역으로 옮기기
+  const main=document.createElement('main'); main.className='content';
+  [...wrap.children].forEach(ch=>{ if(ch!==h1&&ch!==sub) main.appendChild(ch); });
+  const nav=document.createElement('nav'); nav.className='side';
+  nav.appendChild(h1); nav.appendChild(sub);
+  const mode=document.createElement('div'); mode.className='mode'; nav.appendChild(mode);
+  const list=document.createElement('div'); nav.appendChild(list);
+  wrap.appendChild(nav); wrap.appendChild(main);
+
+  let active='1';
+  function inCmpMode(){ return cmpView.style.display!=='none'; }
+  function cardHidden(p){ return p.card.style.display==='none'; }
+  function visiblePanes(){ return [...P0, ...(inCmpMode()?PC:PN)]; }
+
+  function buildNav(){
+    list.innerHTML='';
+    mode.style.display = inCmpMode()? 'block':'none';
+    mode.textContent='비교 화면: 5~8번이 「휘도별 vs 전역」으로 표시됩니다.';
+    visiblePanes().forEach(p=>{
+      const b=document.createElement('button'); b.type='button';
+      b.className='nav-item'+(p.key===active?' active':'')+(cardHidden(p)?' off':'');
+      b.innerHTML='<span class="t">'+p.title+(cardHidden(p)?'<span class="off-tag">맞춤 후 표시</span>':'')+'</span>'
+                 +'<span class="d">'+(DESC[p.key]||'')+'</span>';
+      b.onclick=()=>activate(p.key);
+      list.appendChild(b);
+    });
+  }
+  function activate(key){
+    active=key;
+    ALL.forEach(p=>{
+      const on=(p.key===key);
+      p.sec.classList.toggle('active',on);
+      p.sec.querySelector('.ph').style.display=(on&&cardHidden(p))?'block':'none';
+    });
+    buildNav();
+    main.scrollTop=0; window.scrollTo(0,0);
+  }
+
+  // 맞춤 실행 뒤: 목차 갱신하고 5번으로 이동
+  const btn=document.getElementById('runFit'); const orig=btn.onclick;
+  btn.onclick=function(e){
+    orig&&orig.call(this,e);
+    const key=inCmpMode()?'c5':'n5';
+    const p=ALL.find(x=>x.key===key);
+    if(p&&!cardHidden(p)) activate(key); else buildNav();
+  };
+  // 카드 표시 상태가 바뀌면 목차의 '맞춤 후 표시' 표시를 갱신
+  const mo=new MutationObserver(()=>buildNav());
+  ALL.forEach(p=>mo.observe(p.card,{attributes:true,attributeFilter:['style']}));
+  mo.observe(cmpView,{attributes:true,attributeFilter:['style']});
+
+  activate('1');
+})();
+</script>
+</body>
+</html>
